@@ -19,6 +19,8 @@ Danach lässt sich die App über das neue Symbol starten. Offline funktioniert s
 - Check-in für Schlaf, Energie, Muskelkater, Stress und Schmerzen
 - Ampel-Reaktionstest mit 20 Signalen und persönlicher Bestzeit
 - 10-m-Sprint-Verlauf
+- lokaler Import ausgewählter Apple-Health-Daten (Gewicht, aktive Energie, Workouts)
+- grobe aktive-kcal-Schätzung für protokollierte Einheiten anhand Gewicht, Dauer und RPE
 - JSON-Export und -Import für lokale Backups
 
 ## Veröffentlichung
@@ -28,5 +30,11 @@ Das Repository veröffentlicht sich automatisch über GitHub Pages bei jedem Pus
 ## Datenspeicherung und Grenzen
 
 Die App nutzt `localStorage` dieses Browsers. Es gibt keine Cloud-Synchronisierung und die App überträgt keine Trainingsdaten. Löschen der Website-/Browserdaten oder ein Gerätewechsel kann gespeicherte Werte entfernen; exportiere daher regelmäßig eine JSON-Sicherung. Importierte Dateien sollten aus einer vertrauenswürdigen Quelle stammen.
+
+## Apple Health-Import
+
+Die PWA kann HealthKit nicht direkt abfragen und fordert keine HealthKit-Berechtigung an. Für einen manuellen Import wähle in Apple Health dein Profilbild und exportiere „Alle Gesundheitsdaten“. Entpacke die ZIP-Datei in der iPhone-App „Dateien“ und wähle anschließend `export.xml` in der App. Die Datei wird lokal verarbeitet; gespeichert werden nur Gewicht, aktive-Energie-Einträge und Workout-Zusammenfassungen, nicht die XML-Datei. Der Export enthält möglicherweise weitere sensible Gesundheitsdaten, die die App nicht speichert.
+
+Gespeichert werden das jüngste Gewicht, Tageswerte für maximal ein Jahr und die letzten 200 Workouts. Health-Energieeinträge werden als Summe der importierten Datensätze je Tag angezeigt; mehrere Quellen können sich überschneiden. Für neue Trainingseinträge schätzt die App aktive kcal anhand eines Gewichts, das spätestens am Trainingstag erfasst wurde, sowie Dauer und RPE. Die Zuordnung von RPE zu Energie ist nicht individuell kalibriert: Das Ergebnis ist nur eine grobe Schätzung, kein gemessener Verbrauch. Importierte Health-Werte aktualisieren sich nicht automatisch; wiederhole den Export bei Bedarf. JSON-Sicherungen enthalten auch die importierten Gesundheitsdaten und sollten entsprechend geschützt werden.
 
 Die Messwerte werden manuell eingetragen; es gibt keine Kamera-Zeitmessung oder Sensorintegration. Der Trainingsplaner passt einfache Belastungsvorschläge an den letzten aktuellen Check-in an. Er ist keine medizinische Beratung und ersetzt keine individuelle Betreuung.

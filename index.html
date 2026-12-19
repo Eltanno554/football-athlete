@@ -53,7 +53,7 @@
         <h3>Training hinzufügen</h3><label>Datum</label><input id="sessionDate" type="date">
         <label>Einheit</label><select id="sessionType"><option>Sprint &amp; Beschleunigung</option><option>Maximalgeschwindigkeit</option><option>Agilität &amp; Richtungswechsel</option><option>Kraft &amp; Explosivität</option><option>Ausdauer locker</option><option>Fußballtechnik</option><option>Mannschaftstraining</option><option>Spiel</option><option>Regeneration</option></select>
         <div class="formgrid"><div><label>Dauer (Minuten)</label><input id="sessionDuration" type="number" min="1" value="40"></div><div><label>Belastung (RPE 1–10)</label><input id="sessionRpe" type="number" min="1" max="10" value="6"></div></div>
-        <label>Notizen</label><textarea id="sessionNote" rows="2" placeholder="Sprints, Wiederholungen, Gefühl …"></textarea><button onclick="saveSession()">Einheit speichern</button>
+        <label>Notizen</label><textarea id="sessionNote" rows="2" placeholder="Sprints, Wiederholungen, Gefühl …"></textarea><button onclick="saveSession()">Einheit speichern</button><p class="small">Nach dem Health-Gewicht-Import schätzt die App aktive kcal grob aus Gewicht, Dauer und RPE. Die Zuordnung von RPE zu Energie ist nicht individuell kalibriert; der Wert ist kein Messwert.</p>
       </div>
       <div class="card"><h3>Trainingshistorie</h3><div id="sessionHistory" class="small">Noch keine Einheiten protokolliert.</div></div>
     </section>
@@ -121,7 +121,8 @@
     <section id="profile" class="view">
       <div class="eyebrow">DATEN &amp; INSTALLATION</div><h2>Deine App</h2>
       <div class="card"><h3>Auf dem iPhone installieren</h3><p class="small">Öffne diese Seite in Safari, tippe auf „Teilen“ und wähle „Zum Home-Bildschirm“. Die App startet dann wie eine normale App. Für die Installation wird eine HTTPS-Adresse benötigt.</p></div>
-      <div class="card"><h3>Deine Daten bleiben auf diesem iPhone</h3><p class="small">Trainings, Tests, Check-ins und Wochenpläne werden lokal in diesem Browser gespeichert. Es gibt keine Konten, Cloud-Synchronisierung oder Übertragung an einen Server. Wenn du Safari-/Website-Daten löschst oder das Gerät wechselst, können Daten verloren gehen – exportiere deshalb regelmäßig eine Sicherung.</p><button class="secondary" onclick="exportData()">Daten exportieren (JSON)</button> <button class="secondary" onclick="$('importFile').click()">Sicherung importieren</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"></div>
+      <div class="card"><h3>Apple Health-Daten importieren</h3><p class="small">Diese Web-App kann Apple Health nicht direkt abfragen. In der Health-App tippe auf dein Profilbild und exportiere „Alle Gesundheitsdaten“. Entpacke die ZIP-Datei in „Dateien“ und wähle hier die enthaltene <b>export.xml</b>. Der Export kann auch andere sensible Daten enthalten; die App liest daraus nur Gewicht, aktive Energie und Workouts, speichert nicht die Exportdatei und sendet nichts an einen Server.</p><button class="secondary" onclick="$('healthFile').click()">Health-Export-XML auswählen</button><input id="healthFile" type="file" accept=".xml,text/xml,application/xml" class="hidden" onchange="importHealthXml(event)"><div id="healthImportStatus" class="small" style="margin-top:10px">Health-Daten werden nur nach deiner Dateiauswahl lokal eingelesen.</div><div id="healthSummary" class="small" style="margin-top:10px"></div></div>
+      <div class="card"><h3>Deine Daten bleiben auf diesem iPhone</h3><p class="small">Trainings, Tests, Check-ins, Wochenpläne und ausgewählte Health-Werte werden lokal in diesem Browser gespeichert. Es gibt keine Konten, Cloud-Synchronisierung oder Übertragung an einen Server. Wenn du Safari-/Website-Daten löschst oder das Gerät wechselst, können Daten verloren gehen – exportiere deshalb regelmäßig eine Sicherung.</p><button class="secondary" onclick="exportData()">Daten exportieren (JSON)</button> <button class="secondary" onclick="$('importFile').click()">Sicherung importieren</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"></div>
       <div class="card"><h3>Datenschutz</h3><p class="small">Die App speichert ausschließlich lokal im Browser. Löschen der App-Daten entfernt alle gespeicherten Trainingswerte.</p><button class="danger" onclick="clearData()">Alle lokalen Daten löschen</button></div>
       <div class="notice">Sport- und Tagesformwerte sind keine medizinische Diagnose. Bei Schmerzen oder Beschwerden Belastung abbrechen und fachlichen Rat einholen.</div>
     </section>
@@ -138,10 +139,13 @@
   <script>
     'use strict';
     const KEY='footballAthlete.v1';
-    const EMPTY={tests:[],sessions:[],readiness:[],reaction:[],plans:[]};
+    const EMPTY={tests:[],sessions:[],readiness:[],reaction:[],plans:[],health:{weightKg:null,weightDate:null,activeEnergy:[],workouts:[],importedAt:null}};
     const $=id=>document.getElementById(id);
     function validPlan(plan){return Boolean(plan&&typeof plan.weekStart==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(plan.weekStart)&&Array.isArray(plan.days)&&plan.days.every(day=>typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day))&&Array.isArray(plan.sessions)&&plan.sessions.every(session=>session&&typeof session.date==='string'&&Number.isInteger(session.weekday)&&session.weekday>=0&&session.weekday<=6&&Array.isArray(session.details)))}
-    function loadData(){try{const saved=localStorage.getItem(KEY);if(!saved)return structuredClone(EMPTY);const data=JSON.parse(saved);return{tests:Array.isArray(data.tests)?data.tests:[],sessions:Array.isArray(data.sessions)?data.sessions:[],readiness:Array.isArray(data.readiness)?data.readiness:[],reaction:Array.isArray(data.reaction)?data.reaction:[],plans:Array.isArray(data.plans)?data.plans.filter(validPlan):[]}}catch(error){console.error('Lokale Daten konnten nicht gelesen werden.',error);alert('Gespeicherte Daten konnten nicht gelesen werden. Bitte exportierte Sicherung prüfen.');return structuredClone(EMPTY)}}
+    function validDateKey(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)}
+    function validHealthData(health){return Boolean(health&&typeof health==='object'&&!Array.isArray(health)&&(health.weightKg===null||(Number.isFinite(health.weightKg)&&health.weightKg>0))&&(health.weightDate===null||validDateKey(health.weightDate))&&Array.isArray(health.activeEnergy)&&health.activeEnergy.every(item=>item&&validDateKey(item.date)&&Number.isFinite(item.kcal)&&item.kcal>=0)&&Array.isArray(health.workouts)&&health.workouts.every(item=>item&&validDateKey(item.date)&&typeof item.activity==='string'&&Number.isFinite(item.durationMin)&&item.durationMin>=0&&(item.kcal===null||Number.isFinite(item.kcal)&&item.kcal>=0))&&(health.importedAt===null||validDateKey(health.importedAt)))}
+    function normalizeHealthData(health){const empty=structuredClone(EMPTY.health);if(!validHealthData(health))return empty;return{weightKg:health.weightKg,weightDate:health.weightDate,weightTimestamp:Number.isFinite(health.weightTimestamp)?health.weightTimestamp:null,activeEnergy:health.activeEnergy.slice(-365),workouts:health.workouts.slice(0,200),importedAt:health.importedAt}}
+    function loadData(){try{const saved=localStorage.getItem(KEY);if(!saved)return structuredClone(EMPTY);const data=JSON.parse(saved);return{tests:Array.isArray(data.tests)?data.tests:[],sessions:Array.isArray(data.sessions)?data.sessions:[],readiness:Array.isArray(data.readiness)?data.readiness:[],reaction:Array.isArray(data.reaction)?data.reaction:[],plans:Array.isArray(data.plans)?data.plans.filter(validPlan):[],health:normalizeHealthData(data.health)}}catch(error){console.error('Lokale Daten konnten nicht gelesen werden.',error);alert('Gespeicherte Daten konnten nicht gelesen werden. Bitte exportierte Sicherung prüfen.');return structuredClone(EMPTY)}}
     let db=loadData();
     function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));render();return true}catch(error){console.error('Lokale Daten konnten nicht gespeichert werden.',error);alert('Speichern fehlgeschlagen. Prüfe den freien Speicherplatz und exportiere vorhandene Daten.');return false}}
     function today(){return localDateKey()}
@@ -154,7 +158,140 @@
     function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));window.scrollTo(0,0);render()}
     function numeric(id){const value=$(id).value.trim();if(value==='')return null;const number=Number(value);return Number.isFinite(number)?number:NaN}
     function saveTest(){const t={date:$('testDate').value||today(),s10:numeric('t10'),s30:numeric('t30'),left:numeric('tL'),right:numeric('tR'),run:numeric('tRun'),note:$('tNote').value.trim()};const values=[t.s10,t.s30,t.left,t.right,t.run];if(values.every(v=>v===null)){alert('Bitte mindestens einen Messwert eintragen.');return}if(values.some(v=>v!==null&&(!Number.isFinite(v)||v<=0))){alert('Bitte positive Messwerte eintragen.');return}db.tests.push(t);if(persist())['t10','t30','tL','tR','tRun','tNote'].forEach(id=>$(id).value='')}
-    function saveSession(){const duration=Number($('sessionDuration').value),rpe=Number($('sessionRpe').value);if(!Number.isFinite(duration)||duration<1||!Number.isInteger(duration)||!Number.isFinite(rpe)||rpe<1||rpe>10){alert('Bitte Dauer als positive ganze Minuten und RPE von 1 bis 10 eintragen.');return}db.sessions.push({date:$('sessionDate').value||today(),type:$('sessionType').value,duration,rpe,note:$('sessionNote').value.trim(),load:duration*rpe});if(persist())$('sessionNote').value=''}
+    function estimateActiveKcal(duration,rpe,weightKg){if(!Number.isFinite(weightKg)||weightKg<=0)return null;const estimatedMet=1.8+(rpe-1)*0.55;return Math.round((estimatedMet-1)*3.5*weightKg/200*duration)}
+    function saveSession(){const duration=Number($('sessionDuration').value),rpe=Number($('sessionRpe').value);if(!Number.isFinite(duration)||duration<1||!Number.isInteger(duration)||!Number.isFinite(rpe)||rpe<1||rpe>10){alert('Bitte Dauer als positive ganze Minuten und RPE von 1 bis 10 eintragen.');return}const date=$('sessionDate').value||today(),weightKg=db.health.weightDate&&db.health.weightDate<=date?db.health.weightKg:null;db.sessions.push({date,type:$('sessionType').value,duration,rpe,note:$('sessionNote').value.trim(),load:duration*rpe,weightKgAtLog:weightKg,kcalEstimate:estimateActiveKcal(duration,rpe,weightKg)});if(persist())$('sessionNote').value=''}
+    function healthDate(value){
+      const match=/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) ([+-])(\d{2})(\d{2})$/.exec(value||'');
+      if(match){const timestamp=Date.parse(`${match[1]}T${match[2]}${match[3]}${match[4]}:${match[5]}`);return Number.isFinite(timestamp)?{date:match[1],timestamp}:null}
+      const date=String(value||'').slice(0,10);
+      return validDateKey(date)?{date,timestamp:Date.parse(value)||0}:null
+    }
+    function xmlAttributes(tag){
+      const attributes={};
+      for(const match of tag.matchAll(/([\w:-]+)="([^"]*)"/g))attributes[match[1]]=match[2].replace(/&quot;/g,'"').replace(/&amp;/g,'&');
+      return attributes
+    }
+    function amountInKcal(value,unit=''){
+      const amount=Number.parseFloat(String(value??'').replace(',','.'));
+      if(!Number.isFinite(amount)||amount<0)return null;
+      const normalized=String(unit||String(value).match(/[a-zA-Z]+/)?.[0]||'').toLowerCase();
+      if(normalized==='kj')return amount/4.184;
+      if(normalized==='kcal'||normalized==='calorie'||normalized==='calories')return amount;
+      if(normalized==='cal')return amount/1000;
+      return null
+    }
+    function weightInKg(value,unit){
+      const amount=Number.parseFloat(String(value??'').replace(',','.'));
+      if(!Number.isFinite(amount)||amount<=0)return null;
+      const normalized=String(unit||'').toLowerCase();
+      if(normalized==='kg')return amount;
+      if(normalized==='lb'||normalized==='lbs')return amount*0.45359237;
+      if(normalized==='g')return amount/1000;
+      return null
+    }
+    async function importHealthXml(event){
+      const file=event.target.files?.[0];
+      if(!file)return;
+      const status=$('healthImportStatus');
+      try{
+        if(!/\.xml$/i.test(file.name))throw new Error('Bitte die entpackte export.xml auswählen.');
+        status.textContent='Health-Export wird lokal gelesen …';
+        const decoder=new TextDecoder(),energyByDate=new Map(),workouts=new Map(),todayNumber=dayNumber(localDateKey());
+        const isRecent=date=>{const age=todayNumber-dayNumber(date);return age>=0&&age<365};
+        let buffer='',sawRoot=false,sawEnd=false,latestWeight=null,weightRecords=0,energyRecords=0,workoutRecords=0,currentWorkout=null;
+        const finishWorkout=()=>{
+          if(!currentWorkout)return;
+          if(isRecent(currentWorkout.date)){
+            const key=`${currentWorkout.start}|${currentWorkout.activity}|${currentWorkout.durationMin}`;
+            workouts.set(key,currentWorkout);
+            if(workouts.size>200){const oldest=[...workouts.entries()].reduce((a,b)=>a[1].start<b[1].start?a:b);workouts.delete(oldest[0])}
+          }
+          currentWorkout=null
+        };
+        const processTag=tag=>{
+          if(/^<HealthData(?:\s|>)/.test(tag)){sawRoot=true;return}
+          if(/^<\/HealthData\s*>/.test(tag)){if(currentWorkout)throw new Error('Unvollständiges Workout im Export.');sawEnd=true;return}
+          if(!sawRoot||sawEnd)return;
+          if(/^<\/Workout\s*>/.test(tag)){finishWorkout();return}
+          const kind=/^<(Record|Workout|WorkoutStatistics)(?:\s|\/|>)/.exec(tag)?.[1];
+          if(!kind)return;
+          if(kind==='Record'&&!/\btype="HKQuantityTypeIdentifier(?:BodyMass|ActiveEnergyBurned)"/.test(tag))return;
+          const attributes=xmlAttributes(tag);
+          if(kind==='WorkoutStatistics'&&currentWorkout&&attributes.type==='HKQuantityTypeIdentifierActiveEnergyBurned'){
+            const kcal=amountInKcal(attributes.sum,attributes.unit);
+            if(kcal!==null)currentWorkout.kcal=kcal;
+            return
+          }
+          const date=healthDate(attributes.startDate);
+          if(!date)return;
+          if(kind==='Record'&&attributes.type==='HKQuantityTypeIdentifierBodyMass'){
+            const kg=weightInKg(attributes.value,attributes.unit);
+            if(kg!==null&&dayNumber(date.date)<=todayNumber){weightRecords++;if(!latestWeight||date.timestamp>=latestWeight.timestamp)latestWeight={kg,date:date.date,timestamp:date.timestamp}}
+          }else if(kind==='Record'&&attributes.type==='HKQuantityTypeIdentifierActiveEnergyBurned'){
+            const kcal=amountInKcal(attributes.value,attributes.unit);
+            if(kcal!==null&&isRecent(date.date)){energyRecords++;const daily=energyByDate.get(date.date)||{date:date.date,kcal:0,records:0};daily.kcal+=kcal;daily.records++;energyByDate.set(date.date,daily)}
+          }else if(kind==='Workout'){
+            if(currentWorkout)throw new Error('Verschachteltes Workout im Export.');
+            let duration=Number.parseFloat(attributes.duration);
+            if(!Number.isFinite(duration)||duration<0)duration=0;
+            const durationUnit=String(attributes.durationUnit||'min').toLowerCase();
+            if(durationUnit.startsWith('sec'))duration/=60;
+            else if(durationUnit.startsWith('hour')||durationUnit==='hr')duration*=60;
+            let kcal=amountInKcal(attributes.totalEnergyBurned);
+            if(kcal===null)kcal=amountInKcal(attributes.totalEnergyBurned,attributes.totalEnergyBurnedUnit);
+            const activity=String(attributes.workoutActivityType||'Workout').replace(/^HKWorkoutActivityType/,'').replace(/([a-z])([A-Z])/g,'$1 $2');
+            currentWorkout={date:date.date,start:attributes.startDate,activity,durationMin:Math.round(duration),kcal};
+            workoutRecords++;
+            if(/\/\s*>$/.test(tag))finishWorkout()
+          }
+        };
+        const consume=text=>{
+          buffer+=text;
+          while(true){
+            const start=buffer.indexOf('<');
+            if(start<0){buffer='';return}
+            if(start>0)buffer=buffer.slice(start);
+            let end=-1;
+            if(buffer.startsWith('<!--')){const close=buffer.indexOf('-->');if(close>=0)end=close+2}
+            else if(buffer.startsWith('<![CDATA[')){const close=buffer.indexOf(']]>');if(close>=0)end=close+2}
+            else{
+              let quote='',brackets=0;
+              for(let i=1;i<buffer.length;i++){
+                const c=buffer[i];
+                if(quote){if(c===quote)quote='';continue}
+                if(c==='"'||c==="'"){quote=c;continue}
+                if(buffer.startsWith('<!DOCTYPE')){if(c==='[')brackets++;else if(c===']')brackets--}
+                if(c==='>'&&brackets===0){end=i;break}
+              }
+            }
+            if(end<0){if(buffer.length>1024*1024)throw new Error('Ein XML-Element ist zu groß oder unvollständig.');return}
+            processTag(buffer.slice(0,end+1));
+            buffer=buffer.slice(end+1)
+          }
+        };
+        const chunkSize=1024*1024;
+        for(let offset=0;offset<file.size;offset+=chunkSize){
+          const bytes=await file.slice(offset,offset+chunkSize).arrayBuffer();
+          consume(decoder.decode(bytes,{stream:true}));
+          status.textContent=`Lese Health-Export lokal: ${Math.min(file.size,offset+bytes.byteLength)} von ${file.size} Bytes …`
+        }
+        consume(decoder.decode());
+        if(!sawRoot||!sawEnd||buffer.trim())throw new Error('Die Datei sieht nicht wie ein vollständiger Apple-Health-Export aus.');
+        if(!weightRecords&&!energyRecords&&!workoutRecords)throw new Error('In der XML-Datei wurden keine Gewicht-, aktive-Energie- oder Workout-Daten gefunden.');
+        const energy=[...energyByDate.values()].map(item=>({...item,kcal:Math.round(item.kcal)}));
+        const mergedEnergy=new Map([...db.health.activeEnergy,...energy].map(item=>[item.date,item]));
+        const mergedWorkouts=new Map([...db.health.workouts,...workouts.values()].map(item=>[`${item.start||item.date}|${item.activity}|${item.durationMin}`,item]));
+        const previous=db.health,keepWeight=!latestWeight||(previous.weightDate&&latestWeight.date<previous.weightDate)||(previous.weightTimestamp&&latestWeight.timestamp<previous.weightTimestamp);
+        db.health={weightKg:keepWeight?previous.weightKg:latestWeight.kg,weightDate:keepWeight?previous.weightDate:latestWeight.date,weightTimestamp:keepWeight?previous.weightTimestamp??null:latestWeight.timestamp,activeEnergy:[...mergedEnergy.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-365),workouts:[...mergedWorkouts.values()].sort((a,b)=>(b.start||b.date).localeCompare(a.start||a.date)).slice(0,200),importedAt:localDateKey()};
+        const saved=persist();
+        if(!saved){db.health=previous;render();status.textContent='Import gelesen, aber lokale Speicherung fehlgeschlagen. Prüfe den freien Gerätespeicher.';return}
+        status.textContent=`Import abgeschlossen: ${db.health.weightKg!==null?`Gewicht ${db.health.weightKg.toFixed(1)} kg`:'kein Gewicht'} · ${energyRecords} aktive-Energie-Einträge (letztes Jahr) · ${workoutRecords} Workouts im Export.`;
+      }catch(error){
+        console.error('Health-Import fehlgeschlagen.',error);
+        status.textContent=`Import fehlgeschlagen: ${error.message}`;
+        alert(`Health-Import fehlgeschlagen: ${error.message}`)
+      }finally{event.target.value=''}
+    }
     function saveReadiness(){const item={date:today(),sleep:Number($('rSleep').value),energy:Number($('rEnergy').value),sore:Number($('rSore').value),stress:Number($('rStress').value),pain:$('rPain').checked,note:$('rNote').value.trim()};item.score=Math.round(((item.sleep+item.energy+(6-item.sore)+(6-item.stress))/20)*100);db.readiness.push(item);if(persist()){$('rNote').value='';$('rPain').checked=false}}
     function planForWeek(weekStart){return db.plans.find(plan=>validPlan(plan)&&plan.weekStart===weekStart)}
     function renderPlanEditor(){const weekStart=weekMonday($('planWeek').value);$('planWeek').value=weekStart;const plan=planForWeek(weekStart);document.querySelectorAll('#plan .weekday-list input').forEach((input,index)=>{const date=dateAfter(weekStart,index);$('planDate'+index).textContent=date.slice(5);input.checked=Boolean(plan?.days.includes(date))});updatePlanSelection();renderPlanResult()}
@@ -174,13 +311,14 @@
     function fmt(value,suffix=''){return value===null||value===undefined?'–':esc(value)+suffix}
     function render(){const tests=[...db.tests].sort((a,b)=>String(a.date).localeCompare(String(b.date))),last=tests.at(-1);$('home10').textContent=last?.s10??'–';$('home30').textContent=last?.s30??'–';$('homeRun').textContent=last?.run??'–';$('homeSessions').textContent=db.sessions.length;const ready=db.readiness.at(-1);$('latestReadiness').textContent=ready?`Letzter Check-in: ${ready.score}/100 · ${ready.date}`:'Noch kein Check-in vorhanden.';
       $('testHistory').innerHTML=tests.length?tests.slice().reverse().map(t=>`<div class="listitem"><b>${esc(t.date)}</b><br>10 m: ${fmt(t.s10)} · 30 m: ${fmt(t.s30)}<br>505 L/R: ${fmt(t.left)} / ${fmt(t.right)} · 6 Min.: ${fmt(t.run,' m')}<br>${esc(t.note||'')}</div>`).join(''):'Noch keine Tests gespeichert.';
-      $('sessionHistory').innerHTML=db.sessions.length?[...db.sessions].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<div class="listitem"><b>${esc(s.type)}</b> · ${esc(s.date)}<br>${fmt(s.duration)} Min. · RPE ${fmt(s.rpe)}/10 · Belastung ${fmt(s.load)}<br>${esc(s.note||'')}</div>`).join(''):'Noch keine Einheiten protokolliert.';
+      $('sessionHistory').innerHTML=db.sessions.length?[...db.sessions].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<div class="listitem"><b>${esc(s.type)}</b> · ${esc(s.date)}<br>${fmt(s.duration)} Min. · RPE ${fmt(s.rpe)}/10 · Belastung ${fmt(s.load)}${Number.isFinite(s.kcalEstimate)?`<br>Aktive kcal: ca. ${fmt(s.kcalEstimate)} (Schätzung mit ${fmt(s.weightKgAtLog)} kg, Dauer und RPE)`:''}<br>${esc(s.note||'')}</div>`).join(''):'Noch keine Einheiten protokolliert.';
       $('readinessHistory').innerHTML=db.readiness.length?'<h3>Letzte Check-ins</h3>'+[...db.readiness].reverse().slice(0,10).map(x=>`<div class="listitem">${esc(x.date)} · <b>${fmt(x.score)}/100</b><br>Schlaf ${fmt(x.sleep)}/5 · Energie ${fmt(x.energy)}/5 · Muskelkater ${fmt(x.sore)}/5 · Stress ${fmt(x.stress)}/5 · Schmerzen ${x.pain?'ja':'nein'}<br>${esc(x.note||'')}</div>`).join(''):'Noch keine Check-ins gespeichert.';
-      const rounds=db.reaction,lastRx=rounds.at(-1),best=rounds.filter(x=>Number.isFinite(x.avg)).reduce((b,x)=>b===null||x.avg<b?x.avg:b,null);$('rxLast').textContent=lastRx?.avg??'–';$('rxBest').textContent=best??'–';$('rxHistory').innerHTML=rounds.length?rounds.slice().reverse().slice(0,8).map(x=>`<div class="listitem">${esc(x.date)} · <b>${x.avg===null?'–':fmt(x.avg,' ms')}</b><br>${fmt(x.correct)}/${fmt(x.total)} richtig · ${fmt(x.accuracy)}% Trefferquote · ${fmt(x.misses)} Fehlreaktionen</div>`).join(''):'Noch keine Runden gespeichert.';drawChart(tests);renderPlanResult()}
+      const rounds=db.reaction,lastRx=rounds.at(-1),best=rounds.filter(x=>Number.isFinite(x.avg)).reduce((b,x)=>b===null||x.avg<b?x.avg:b,null);$('rxLast').textContent=lastRx?.avg??'–';$('rxBest').textContent=best??'–';$('rxHistory').innerHTML=rounds.length?rounds.slice().reverse().slice(0,8).map(x=>`<div class="listitem">${esc(x.date)} · <b>${x.avg===null?'–':fmt(x.avg,' ms')}</b><br>${fmt(x.correct)}/${fmt(x.total)} richtig · ${fmt(x.accuracy)}% Trefferquote · ${fmt(x.misses)} Fehlreaktionen</div>`).join(''):'Noch keine Runden gespeichert.';drawChart(tests);renderPlanResult();renderHealthSummary()}
+    function renderHealthSummary(){const health=db.health;if(!health.importedAt&&!health.weightKg&&!health.activeEnergy.length&&!health.workouts.length){$('healthSummary').textContent='Noch keine Health-Daten importiert.';return}const energy=health.activeEnergy.slice().reverse().slice(0,7),workouts=health.workouts.slice(0,5);$('healthSummary').innerHTML=`<div class="listitem"><b>Gewicht:</b> ${health.weightKg===null?'nicht importiert':`${fmt(health.weightKg.toFixed(1))} kg · ${esc(health.weightDate||'Datum unbekannt')}`}</div><div class="listitem"><b>Aktive Energie aus Health-Einträgen:</b>${energy.length?energy.map(item=>`<br>${esc(item.date)} · ca. ${fmt(item.kcal)} kcal aus ${fmt(item.records)} Einträgen`).join(''):' keine Einträge im letzten Jahr'}<br><span class="muted">Tages-Summen können sich zwischen Quellen überschneiden.</span></div><div class="listitem"><b>Letzte Health-Workouts:</b>${workouts.length?workouts.map(item=>`<br>${esc(item.date)} · ${esc(item.activity)} · ${fmt(item.durationMin)} Min. · ${item.kcal===null?'kcal nicht angegeben':`ca. ${fmt(Math.round(item.kcal))} kcal`}`).join(''):' keine importiert'}</div><div class="muted">Zuletzt importiert: ${esc(health.importedAt||'–')}. Importierte Werte bleiben lokal.</div>`}
     function drawChart(tests){const c=$('sprintChart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#294337';ctx.fillStyle='#a9b9af';ctx.font='13px sans-serif';for(let i=0;i<4;i++){const y=25+i*48;ctx.beginPath();ctx.moveTo(45,y);ctx.lineTo(w-15,y);ctx.stroke()}const vals=tests.filter(t=>Number.isFinite(t.s10));if(!vals.length){ctx.fillText('Noch keine 10-m-Sprintwerte vorhanden',55,115);return}const min=Math.min(...vals.map(x=>x.s10)),max=Math.max(...vals.map(x=>x.s10)),range=Math.max(.15,max-min);ctx.strokeStyle='#c8f36a';ctx.lineWidth=3;ctx.beginPath();vals.forEach((v,i)=>{const x=55+(vals.length===1?0:i*(w-100)/(vals.length-1)),y=30+(max-v.s10)/range*135;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);ctx.fillStyle='#c8f36a';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#a9b9af';ctx.fillText(Number(v.s10).toFixed(2),x-14,y-12)});if(vals.length>1)ctx.stroke()}
     function exportData(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='football-athlete-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-    function importData(event){const file=event.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data||!Array.isArray(data.tests)||!Array.isArray(data.sessions)||!Array.isArray(data.readiness)||(data.plans!==undefined&&(!Array.isArray(data.plans)||!data.plans.every(validPlan))))throw new Error('Ungültiges Format');db={...EMPTY,...data,reaction:Array.isArray(data.reaction)?data.reaction:[],plans:Array.isArray(data.plans)?data.plans:[]};if(persist())alert('Sicherung importiert.')}catch(error){console.error('Import fehlgeschlagen.',error);alert('Datei ist keine gültige Football-Athlete-Sicherung.')}finally{event.target.value=''}};reader.onerror=()=>{alert('Sicherungsdatei konnte nicht gelesen werden.');event.target.value=''};reader.readAsText(file)}
-    function clearData(){if(confirm('Wirklich alle Tests, Trainings, Check-ins, Wochenpläne und Reaktionsrunden löschen?')){db=structuredClone(EMPTY);persist()}}
+    function importData(event){const file=event.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data||!Array.isArray(data.tests)||!Array.isArray(data.sessions)||!Array.isArray(data.readiness)||(data.plans!==undefined&&(!Array.isArray(data.plans)||!data.plans.every(validPlan)))||(data.health!==undefined&&!validHealthData(data.health)))throw new Error('Ungültiges Format');db={...EMPTY,...data,reaction:Array.isArray(data.reaction)?data.reaction:[],plans:Array.isArray(data.plans)?data.plans:[],health:normalizeHealthData(data.health)};if(persist())alert('Sicherung importiert.')}catch(error){console.error('Import fehlgeschlagen.',error);alert('Datei ist keine gültige Football-Athlete-Sicherung.')}finally{event.target.value=''}};reader.onerror=()=>{alert('Sicherungsdatei konnte nicht gelesen werden.');event.target.value=''};reader.readAsText(file)}
+    function clearData(){if(confirm('Wirklich alle Tests, Trainings, Check-ins, Wochenpläne und importierten Health-Daten löschen?')){db=structuredClone(EMPTY);persist()}}
     renderPlanEditor();render();
     if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(error=>console.error('Offline-Speicherung konnte nicht aktiviert werden.',error));
   </script>
