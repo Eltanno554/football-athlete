@@ -1,0 +1,27 @@
+name: FootballAthlete
+options:
+  bundleIdPrefix: de.footballathlete
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  FootballAthlete:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - Info.plist
+          - FootballAthlete.entitlements
+      - path: ../index.html
+        buildPhase: resources
+      - path: ../manifest.webmanifest
+        buildPhase: resources
+      - path: ../icon.svg
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.footballathlete.ios
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_ENTITLEMENTS: Sources/FootballAthlete.entitlements
+        INFOPLIST_FILE: Sources/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"

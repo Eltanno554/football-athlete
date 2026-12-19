@@ -1,0 +1,28 @@
+name: Verify iOS simulator build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'icon.svg'
+      - '.github/workflows/ios-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build unsigned simulator app
+        working-directory: ios
+        run: xcodebuild -project FootballAthlete.xcodeproj -scheme FootballAthlete -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

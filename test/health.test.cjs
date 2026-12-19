@@ -102,3 +102,23 @@ test('preserves the prior Health data when device storage is full', async () => 
   assert.equal(a.data().health.weightKg, 80);
   assert.match(a.element('healthImportStatus').textContent, /Speicherung fehlgeschlagen/);
 });
+
+test('native sync keeps previously imported data when HealthKit returns no readable samples', async () => {
+  const a = app();
+  const day = a.run('today()');
+  a.context.testFile = new File([
+    `<HealthData><Record type="HKQuantityTypeIdentifierBodyMass" unit="kg" value="80" startDate="${day} 08:00:00 +0000"/></HealthData>`
+  ], 'export.xml');
+  await a.run('importHealthXml({target:{files:[testFile],value:"export.xml"}})');
+  a.run('receiveNativeHealth({health:{weightKg:null,weightDate:null,weightTimestamp:null,activeEnergy:[],workouts:[],importedAt:today()}})');
+  assert.equal(a.data().health.weightKg, 80);
+  assert.match(a.element('healthImportStatus').textContent, /nicht erteilten Leserechten/);
+});
+
+test('check-in scale labels follow the chosen values', () => {
+  const a = app();
+  a.run("updateReadinessScale('Sleep', '1'); updateReadinessScale('Sore', '5')");
+  assert.equal(a.element('vSleep').textContent, '1');
+  assert.equal(a.element('dSleep').textContent, 'sehr schlecht');
+  assert.equal(a.element('dSore').textContent, 'sehr stark');
+});
