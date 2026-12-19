@@ -15,7 +15,8 @@ Danach lässt sich die App über das neue Symbol starten. Offline funktioniert s
 - Dashboard mit letzten Sprint-, Lauf- und Trainingswerten
 - 10-m- und 30-m-Sprint, 505-Richtungswechsel und 6-Minuten-Lauf
 - Trainingsprotokoll mit Dauer, RPE und Session-Load
-- Check-in für Schlaf, Energie, Muskelkater und Stress
+- wöchentlicher Trainingsplan mit frei gewählten Wochentagen und Tagesform-Anpassung
+- Check-in für Schlaf, Energie, Muskelkater, Stress und Schmerzen
 - Ampel-Reaktionstest mit 20 Signalen und persönlicher Bestzeit
 - 10-m-Sprint-Verlauf
 - JSON-Export und -Import für lokale Backups
@@ -28,4 +29,4 @@ Das Repository veröffentlicht sich automatisch über GitHub Pages bei jedem Pus
 
 Die App nutzt `localStorage` dieses Browsers. Es gibt keine Cloud-Synchronisierung und die App überträgt keine Trainingsdaten. Löschen der Website-/Browserdaten oder ein Gerätewechsel kann gespeicherte Werte entfernen; exportiere daher regelmäßig eine JSON-Sicherung. Importierte Dateien sollten aus einer vertrauenswürdigen Quelle stammen.
 
-Die Messwerte werden manuell eingetragen; es gibt keine Kamera-Zeitmessung, Sensorintegration oder automatische Trainingspläne. Der Tagesformwert ist eine Trainingsorientierung, keine medizinische Diagnose.
+Die Messwerte werden manuell eingetragen; es gibt keine Kamera-Zeitmessung oder Sensorintegration. Der Trainingsplaner passt einfache Belastungsvorschläge an den letzten aktuellen Check-in an. Er ist keine medizinische Beratung und ersetzt keine individuelle Betreuung.
