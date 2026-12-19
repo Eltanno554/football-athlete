@@ -33,6 +33,12 @@ function app() {
     structuredClone, TextDecoder, File, Blob, URL, console, alert() {}, confirm: () => true,
     setTimeout, clearTimeout, performance
   });
+  context.FileReader = class {
+    async readAsText(file) {
+      try { this.result = await file.text(); this.onload(); }
+      catch (error) { if (this.onerror) this.onerror(error); }
+    }
+  };
   vm.runInContext(script, context);
   return {
     context,
@@ -182,4 +188,86 @@ test('measurement comparison uses at least three distinct prior days', () => {
     { date: today(), restPulse: 70 }
   ]; renderMeasurementTrend()`);
   assert.match(a.element('measurementTrend').innerHTML, /Ø vorherige 7 Tage: 62.7 \/min \(3 Tage\)/);
+});
+
+test('uses the higher moderate baseline without results and keeps check-in safeguards', () => {
+  const a = app();
+  assert.equal(a.run('planContext().mode'), 'standard');
+  assert.ok(a.run("planTemplates('standard')[0].duration > planTemplates('reduced')[0].duration"));
+  for (const [score, pain, mode] of [[85, true, 'pause'], [30, false, 'recovery'], [60, false, 'reduced'], [80, false, 'standard']]) {
+    a.run(`db.readiness = [{date:today(),score:${score},pain:${pain}}]`);
+    assert.equal(a.run('planContext().mode'), mode);
+  }
+});
+
+test('imports additional sessions across weeks, preserves them on regeneration and escapes text', async () => {
+  const a = app();
+  const week = a.run('weekMonday(today())');
+  const otherWeek = a.run(`dateAfter('${week}',7)`);
+  const input = {
+    version: 1,
+    exercises: [{ id: 'pass', name: '<img src=x>', description: 'Sicher & kontrolliert' }],
+    sessions: [
+      { id: 'one', date: week, title: '<script>bad</script>', duration: 30, rpe: 5, exerciseIds: ['pass'] },
+      { id: 'two', date: otherWeek, title: 'Technik', duration: 20, rpe: 3, exerciseIds: ['pass'] }
+    ]
+  };
+  a.context.testFile = new File([JSON.stringify(input)], 'own.json');
+  await a.run('importCustomFile({target:{files:[testFile],value:"own.json"}})');
+  await a.run('importCustomFile({target:{files:[testFile],value:"own.json"}})');
+  assert.equal(a.data().customSessions.length, 2);
+  assert.match(a.element('planResult').innerHTML, /&lt;script&gt;bad&lt;\/script&gt;/);
+  assert.doesNotMatch(a.element('customExercises').innerHTML, /<img/);
+  assert.match(a.element('planResult').innerHTML, /nicht automatisch an Tagesform/);
+  a.weekdays[0].checked = true;
+  a.element('plannedTestDate').value = week;
+  a.element('plannedTestType').value = 'sprint';
+  a.run('addPlannedTest(); generatePlan(); generatePlan()');
+  assert.equal(a.data().customSessions.length, 2);
+  assert.match(a.element('planResult').innerHTML, /Mehrere Einheiten/);
+  assert.match(a.element('planResult').innerHTML, /Ein Test und ein Training/);
+  a.element('planWeek').value = otherWeek;
+  a.run('renderPlanEditor()');
+  assert.match(a.element('planResult').innerHTML, /Technik/);
+  a.run('removeCustomSession(1)');
+  assert.equal(a.data().customSessions.length, 1);
+});
+
+test('rejects invalid imports and preserves data when storage fails', async () => {
+  const a = app();
+  const valid = { version: 1, exercises: [{ id: 'x', name: 'Übung', description: 'Anleitung' }], sessions: [] };
+  a.context.testFile = new File([JSON.stringify(valid)], 'own.json');
+  await a.run('importCustomFile({target:{files:[testFile]}})');
+  const before = a.data();
+  for (const invalid of [
+    { version: 1, exercises: [], sessions: [{ id: 's', date: '2024-02-30', title: 'Test', duration: 10, rpe: 3, exerciseIds: ['x'] }] },
+    { version: 1, exercises: [], sessions: [{ id: 's', date: '2024-02-29', title: 'Test', duration: 10, rpe: 3, exerciseIds: ['missing'] }] },
+    { version: 1, exercises: [{ id: 'x', name: 'Geändert', description: 'Anleitung' }], sessions: [] }
+  ]) {
+    a.context.testFile = new File([JSON.stringify(invalid)], 'bad.json');
+    await a.run('importCustomFile({target:{files:[testFile]}})');
+    assert.deepEqual(a.data(), before);
+    assert.match(a.element('customImportStatus').textContent, /fehlgeschlagen/);
+  }
+  a.context.testFile = new File([JSON.stringify({ version: 1, exercises: [{ id: 'y', name: 'Neu', description: 'Anleitung' }], sessions: [] })], 'own.json');
+  a.run('localStorage.setItem = () => { throw new Error("storage full") }');
+  await a.run('importCustomFile({target:{files:[testFile]}})');
+  assert.equal(a.run('db.customExercises.length'), 1);
+  assert.deepEqual(a.data(), before);
+});
+
+test('backup import restores custom data and accepts older backups', async () => {
+  const a = app();
+  const backup = { tests: [], sessions: [], readiness: [], customExercises: [{ id: 'x', name: 'Übung', description: 'Anleitung' }], customSessions: [{ id: 's', date: '2024-02-29', title: 'Einheit', duration: 20, rpe: 4, exerciseIds: ['x'] }] };
+  async function restore(data) {
+    a.context.testFile = new File([JSON.stringify(data)], 'backup.json');
+    a.run('importData({target:{files:[testFile]}})');
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  await restore(backup);
+  assert.equal(a.data().customSessions.length, 1);
+  await restore({ tests: [], sessions: [], readiness: [] });
+  assert.equal(a.data().customSessions.length, 0);
+  await restore({ ...backup, customExercises: [] });
+  assert.equal(a.data().customSessions.length, 0);
 });

@@ -18,6 +18,7 @@ Danach lässt sich die App über das neue Symbol starten. Offline funktioniert s
 - wöchentlicher Trainingsplan mit frei gewählten Wochentagen, planbaren Testterminen und Tagesform-Anpassung
 - Check-in für Schlaf, Energie, Muskelkater, Stress und Schmerzen sowie optionale manuelle Schlafdauer und Ruhepuls
 - Übungslexikon für die Übungen des Wochenplans
+- lokaler JSON-Import eigener Übungen und zusätzlicher, datierter Trainingseinheiten
 - Ampel-Reaktionstest mit 20 Signalen und persönlicher Bestzeit
 - 10-m-Sprint-Verlauf
 - lokaler Import ausgewählter Apple-Health-Daten (Gewicht, aktive Energie, Workouts)
@@ -41,6 +42,26 @@ Gespeichert werden das jüngste Gewicht, Tageswerte für maximal ein Jahr und di
 Die Messwerte werden manuell eingetragen; es gibt keine Kamera-Zeitmessung oder Sensorintegration. Der Trainingsplaner passt einfache Belastungsvorschläge an den letzten aktuellen Check-in an. Er ist keine medizinische Beratung und ersetzt keine individuelle Betreuung.
 
 Schlafdauer und Ruhepuls sind freiwillige manuelle Angaben und werden getrennt von der subjektiven Tagesformskala angezeigt; sie verändern weder den Score noch den Trainingsplan automatisch. Die Web-App liest sie nicht automatisch aus Apple Health. Geplante Testtermine ersetzen nicht das anschließende manuelle Eintragen von Ergebnissen.
+
+## Eigene Übungen und Einheiten
+
+Im Wochenplan unter „Eigene Übungen & Einheiten“ eine JSON-Datei importieren oder das Beispiel herunterladen. Der Import wird nur auf dem Gerät verarbeitet. Eigene Übungen erscheinen im Übungslexikon; Einheiten erscheinen zusätzlich zum generierten Plan in der jeweiligen Woche und bleiben beim Neuerstellen des Plans erhalten. Einheiten lassen sich dort entfernen. Backups enthalten beides.
+
+```json
+{
+  "version": 1,
+  "exercises": [
+    { "id": "pass-1", "name": "Passübung", "description": "Den Ball kontrolliert mit der Innenseite gegen eine freie Wand passen." }
+  ],
+  "sessions": [
+    { "id": "einheit-1", "date": "2026-07-20", "title": "Technik", "duration": 30, "rpe": 5, "exerciseIds": ["pass-1"] }
+  ]
+}
+```
+
+Beide Listen sind erforderlich; eine darf leer sein. IDs bestehen aus Buchstaben, Ziffern, Bindestrich oder Unterstrich und müssen eindeutig sein. Einheiten können auch auf bereits importierte Übungen verweisen. `date` verwendet `JJJJ-MM-TT`, `duration` Minuten (1–240) und `rpe` die subjektive Anstrengung (1–10). Erneuter Import identischer IDs erzeugt keine Duplikate; abweichende Inhalte unter derselben ID werden abgelehnt. Die Datei darf höchstens 1 MB groß sein.
+
+Importierte Einheiten werden **nicht** automatisch an Tagesform, Schmerzen oder andere Belastungen angepasst. Bei Schmerzen oder Krankheit aussetzen; nach längerer Pause langsam beginnen und eigene Einheiten sowie Testtermine auf mögliche Überschneidungen prüfen. Ohne aktuelle Ergebnisse oder Check-in schlägt der automatisch generierte Plan ein moderates Standardniveau vor; ein aktueller Check-in mit Schmerzen oder niedriger Tagesform hat Vorrang. Bestehende Pläne ändern sich erst bei ihrer Neuerstellung.
 
 ## Vorbereitete native iPhone-Version
 
