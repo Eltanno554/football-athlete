@@ -15,8 +15,9 @@ Danach lässt sich die App über das neue Symbol starten. Offline funktioniert s
 - Dashboard mit letzten Sprint-, Lauf- und Trainingswerten
 - 10-m- und 30-m-Sprint, 505-Richtungswechsel und 6-Minuten-Lauf
 - Trainingsprotokoll mit Dauer, RPE und Session-Load
-- wöchentlicher Trainingsplan mit frei gewählten Wochentagen und Tagesform-Anpassung
-- Check-in für Schlaf, Energie, Muskelkater, Stress und Schmerzen
+- wöchentlicher Trainingsplan mit frei gewählten Wochentagen, planbaren Testterminen und Tagesform-Anpassung
+- Check-in für Schlaf, Energie, Muskelkater, Stress und Schmerzen sowie optionale manuelle Schlafdauer und Ruhepuls
+- Übungslexikon für die Übungen des Wochenplans
 - Ampel-Reaktionstest mit 20 Signalen und persönlicher Bestzeit
 - 10-m-Sprint-Verlauf
 - lokaler Import ausgewählter Apple-Health-Daten (Gewicht, aktive Energie, Workouts)
@@ -38,6 +39,8 @@ Die PWA kann HealthKit nicht direkt abfragen und fordert keine HealthKit-Berecht
 Gespeichert werden das jüngste Gewicht, Tageswerte für maximal ein Jahr und die letzten 200 Workouts. Health-Energieeinträge werden als Summe der importierten Datensätze je Tag angezeigt; mehrere Quellen können sich überschneiden. Für neue Trainingseinträge schätzt die App aktive kcal anhand eines Gewichts, das spätestens am Trainingstag erfasst wurde, sowie Dauer und RPE. Die Zuordnung von RPE zu Energie ist nicht individuell kalibriert: Das Ergebnis ist nur eine grobe Schätzung, kein gemessener Verbrauch. Importierte Health-Werte aktualisieren sich nicht automatisch; wiederhole den Export bei Bedarf. JSON-Sicherungen enthalten auch die importierten Gesundheitsdaten und sollten entsprechend geschützt werden.
 
 Die Messwerte werden manuell eingetragen; es gibt keine Kamera-Zeitmessung oder Sensorintegration. Der Trainingsplaner passt einfache Belastungsvorschläge an den letzten aktuellen Check-in an. Er ist keine medizinische Beratung und ersetzt keine individuelle Betreuung.
+
+Schlafdauer und Ruhepuls sind freiwillige manuelle Angaben und werden getrennt von der subjektiven Tagesformskala angezeigt; sie verändern weder den Score noch den Trainingsplan automatisch. Die Web-App liest sie nicht automatisch aus Apple Health. Geplante Testtermine ersetzen nicht das anschließende manuelle Eintragen von Ergebnissen.
 
 ## Vorbereitete native iPhone-Version
 

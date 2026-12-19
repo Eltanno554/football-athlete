@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1512",
-  "theme_color": "#10231d",
+  "background_color": "#09080c",
+  "theme_color": "#0b0910",
   "description": "Persönlicher Fußball-Performance-Tracker mit lokaler Datenspeicherung.",
   "icons": [
     {

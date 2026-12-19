@@ -9,6 +9,7 @@ function app() {
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const elements = new Map();
   const storage = new Map();
+  const weekdays = Array.from({ length: 7 }, (_, index) => ({ value: String(index), checked: false }));
   const canvas = {
     clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
     fillText() {}, arc() {}, fill() {}
@@ -21,7 +22,7 @@ function app() {
       });
       return elements.get(id);
     },
-    querySelectorAll: () => []
+    querySelectorAll: selector => selector === '#plan .weekday-list input' ? weekdays : []
   };
   const context = vm.createContext({
     document, navigator: {}, location: { protocol: 'file:' }, window: { scrollTo() {} },
@@ -37,6 +38,7 @@ function app() {
     context,
     run: code => vm.runInContext(code, context),
     element: id => document.getElementById(id),
+    weekdays,
     data: () => JSON.parse(storage.get('footballAthlete.v1'))
   };
 }
@@ -121,4 +123,63 @@ test('check-in scale labels follow the chosen values', () => {
   assert.equal(a.element('vSleep').textContent, '1');
   assert.equal(a.element('dSleep').textContent, 'sehr schlecht');
   assert.equal(a.element('dSore').textContent, 'sehr stark');
+});
+
+test('check-in stores optional measurements separately from subjective score', () => {
+  const a = app();
+  for (const [id, value] of Object.entries({ rSleep: '3', rEnergy: '3', rSore: '2', rStress: '2', rSleepHours: '7.5', rRestPulse: '60' })) a.element(id).value = value;
+  a.run('saveReadiness()');
+  const checkin = a.data().readiness[0];
+  assert.equal(checkin.sleepHours, 7.5);
+  assert.equal(checkin.restPulse, 60);
+  assert.equal(checkin.score, 70);
+  a.element('rRestPulse').value = '999';
+  a.run('saveReadiness()');
+  assert.equal(a.data().readiness.length, 1);
+});
+
+test('weekly plans persist test appointments without training and retain previous weeks', () => {
+  const a = app();
+  const week = a.run("weekMonday(today())");
+  a.element('plannedTestDate').value = week;
+  a.element('plannedTestType').value = 'sprint';
+  a.run('addPlannedTest(); addPlannedTest(); generatePlan()');
+  assert.deepEqual(a.data().plans[0].plannedTests, [{ date: week, type: 'sprint' }]);
+  assert.equal(a.data().plans[0].sessions.length, 0);
+  assert.match(a.element('planResult').innerHTML, /10 m \/ 30 m Sprint/);
+  a.element('planWeek').value = a.run(`dateAfter('${week}',7)`);
+  a.run('renderPlanEditor()');
+  assert.match(a.element('testDraft').innerHTML, /Keine Tests/);
+  a.weekdays[1].checked = true;
+  a.run('generatePlan()');
+  assert.equal(a.data().plans.length, 2);
+  a.element('planWeek').value = week;
+  a.run('renderPlanEditor()');
+  assert.match(a.element('testDraft').innerHTML, /10 m \/ 30 m Sprint/);
+  a.run('removePlannedTest(0)');
+  a.weekdays[2].checked = true;
+  a.run('generatePlan()');
+  assert.equal(a.data().plans[0].plannedTests.length, 0);
+});
+
+test('warns when endurance and sprint tests share a day', () => {
+  const a = app();
+  a.element('plannedTestDate').value = a.run('today()');
+  a.element('plannedTestType').value = 'sprint';
+  a.run('addPlannedTest()');
+  a.element('plannedTestType').value = 'run';
+  a.run('addPlannedTest(); generatePlan()');
+  assert.match(a.element('planResult').innerHTML, /getrennte Tage/);
+});
+
+test('measurement comparison uses at least three distinct prior days', () => {
+  const a = app();
+  a.run(`db.readiness = [
+    { date: dateAfter(today(), -3), restPulse: 60 },
+    { date: dateAfter(today(), -2), restPulse: 62 },
+    { date: dateAfter(today(), -1), restPulse: 64 },
+    { date: dateAfter(today(), -1), restPulse: 66 },
+    { date: today(), restPulse: 70 }
+  ]; renderMeasurementTrend()`);
+  assert.match(a.element('measurementTrend').innerHTML, /Ø vorherige 7 Tage: 62.7 \/min \(3 Tage\)/);
 });
