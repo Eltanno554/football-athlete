@@ -4,11 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function app() {
+function app(initialData) {
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const elements = new Map();
   const storage = new Map();
+  if (initialData) storage.set('footballAthlete.v1', JSON.stringify(initialData));
   const weekdays = Array.from({ length: 7 }, (_, index) => ({ value: String(index), checked: false }));
   const canvas = {
     clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
@@ -258,7 +259,7 @@ test('rejects invalid imports and preserves data when storage fails', async () =
 
 test('backup import restores custom data and accepts older backups', async () => {
   const a = app();
-  const backup = { tests: [], sessions: [], readiness: [], customExercises: [{ id: 'x', name: 'Übung', description: 'Anleitung' }], customSessions: [{ id: 's', date: '2024-02-29', title: 'Einheit', duration: 20, rpe: 4, exerciseIds: ['x'] }] };
+  const backup = { tests: [], sessions: [], readiness: [], customExercises: [{ id: 'x', name: 'Übung', description: 'Anleitung' }], customSessions: [{ id: 's', date: '2024-02-29', title: 'Einheit', duration: 20, rpe: 4, exerciseIds: ['x'], completed: true }] };
   async function restore(data) {
     a.context.testFile = new File([JSON.stringify(data)], 'backup.json');
     a.run('importData({target:{files:[testFile]}})');
@@ -266,8 +267,56 @@ test('backup import restores custom data and accepts older backups', async () =>
   }
   await restore(backup);
   assert.equal(a.data().customSessions.length, 1);
+  assert.equal(a.data().customSessions[0].completed, true);
   await restore({ tests: [], sessions: [], readiness: [] });
   assert.equal(a.data().customSessions.length, 0);
   await restore({ ...backup, customExercises: [] });
   assert.equal(a.data().customSessions.length, 0);
+});
+
+test('completed plan sessions survive reload, week changes and plan regeneration', () => {
+  const a = app();
+  const week = a.run('weekMonday(today())');
+  a.weekdays[0].checked = true;
+  a.run('generatePlan(); setSessionCompleted("plan",0,true)');
+  const completed = a.data().plans[0].sessions[0];
+  assert.equal(completed.completed, true);
+  assert.equal(a.data().sessions.length, 0);
+  const restored = app(a.data());
+  assert.match(restored.element('planResult').innerHTML, /type="checkbox" checked/);
+  restored.element('planWeek').value = restored.run(`dateAfter('${week}',7)`);
+  restored.run('renderPlanEditor()');
+  restored.element('planWeek').value = week;
+  restored.run('renderPlanEditor()');
+  restored.run('db.readiness.push({date:today(),score:20,pain:false}); generatePlan()');
+  assert.deepEqual(restored.data().plans[0].sessions[0], completed);
+  restored.weekdays[0].checked = false;
+  restored.weekdays[1].checked = true;
+  restored.run('generatePlan()');
+  assert.deepEqual(restored.data().plans[0].sessions[0], completed);
+  restored.run('setSessionCompleted("plan",0,false); generatePlan()');
+  assert.equal(restored.data().plans[0].sessions[0].weekday, 1);
+});
+
+test('custom session completion survives duplicate imports and backup restore', async () => {
+  const a = app();
+  const input = { version: 1, exercises: [{ id: 'x', name: 'Übung', description: 'Anleitung' }], sessions: [{ id: 's', date: a.run('today()'), title: 'Technik', duration: 20, rpe: 4, exerciseIds: ['x'] }] };
+  a.context.testFile = new File([JSON.stringify(input)], 'own.json');
+  await a.run('importCustomFile({target:{files:[testFile]}})');
+  a.run('setSessionCompleted("custom",0,true)');
+  await a.run('importCustomFile({target:{files:[testFile]}})');
+  assert.equal(a.data().customSessions[0].completed, true);
+  const restored = app(a.data());
+  assert.match(restored.element('planResult').innerHTML, /type="checkbox" checked/);
+  restored.run('setSessionCompleted("custom",0,false)');
+  assert.equal(restored.data().customSessions[0].completed, false);
+});
+
+test('failed storage rolls back the completion status', () => {
+  const a = app();
+  a.weekdays[0].checked = true;
+  a.run('generatePlan(); localStorage.setItem = () => { throw new Error("storage full") }; setSessionCompleted("plan",0,true)');
+  assert.equal(a.run('db.plans[0].sessions[0].completed'), undefined);
+  assert.equal(a.data().plans[0].sessions[0].completed, undefined);
+  assert.doesNotMatch(a.element('planResult').innerHTML, /type="checkbox" checked/);
 });

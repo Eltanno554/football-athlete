@@ -16,6 +16,7 @@ Danach lässt sich die App über das neue Symbol starten. Offline funktioniert s
 - 10-m- und 30-m-Sprint, 505-Richtungswechsel und 6-Minuten-Lauf
 - Trainingsprotokoll mit Dauer, RPE und Session-Load
 - wöchentlicher Trainingsplan mit frei gewählten Wochentagen, planbaren Testterminen und Tagesform-Anpassung
+- Trainingseinheiten im Wochenplan abhaken; Status und Pläne bleiben lokal und im Backup erhalten
 - Check-in für Schlaf, Energie, Muskelkater, Stress und Schmerzen sowie optionale manuelle Schlafdauer und Ruhepuls
 - Übungslexikon für die Übungen des Wochenplans
 - lokaler JSON-Import eigener Übungen und zusätzlicher, datierter Trainingseinheiten
@@ -62,6 +63,8 @@ Im Wochenplan unter „Eigene Übungen & Einheiten“ eine JSON-Datei importiere
 Beide Listen sind erforderlich; eine darf leer sein. IDs bestehen aus Buchstaben, Ziffern, Bindestrich oder Unterstrich und müssen eindeutig sein. Einheiten können auch auf bereits importierte Übungen verweisen. `date` verwendet `JJJJ-MM-TT`, `duration` Minuten (1–240) und `rpe` die subjektive Anstrengung (1–10). Erneuter Import identischer IDs erzeugt keine Duplikate; abweichende Inhalte unter derselben ID werden abgelehnt. Die Datei darf höchstens 1 MB groß sein.
 
 Importierte Einheiten werden **nicht** automatisch an Tagesform, Schmerzen oder andere Belastungen angepasst. Bei Schmerzen oder Krankheit aussetzen; nach längerer Pause langsam beginnen und eigene Einheiten sowie Testtermine auf mögliche Überschneidungen prüfen. Ohne aktuelle Ergebnisse oder Check-in schlägt der automatisch generierte Plan ein moderates Standardniveau vor; ein aktueller Check-in mit Schmerzen oder niedriger Tagesform hat Vorrang. Bestehende Pläne ändern sich erst bei ihrer Neuerstellung.
+
+Absolvierte generierte und eigene Einheiten lassen sich im Wochenplan abhaken und wieder öffnen. Beim erneuten Speichern des Wochenplans bleiben abgehakte Einheiten unverändert erhalten. Um einen abgehakten Trainingstag zu entfernen, zuerst das Häkchen entfernen. Das Abhaken erzeugt keinen Eintrag im Trainingsprotokoll und speichert keine Testergebnisse; diese bei Bedarf separat erfassen.
 
 ## Vorbereitete native iPhone-Version
 

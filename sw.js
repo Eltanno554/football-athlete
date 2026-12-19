@@ -1,4 +1,4 @@
-const CACHE = "football-athlete-v6";
+const CACHE = "football-athlete-v7";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
