@@ -116,24 +116,24 @@ struct AppWebView: UIViewRepresentable {
                 if case .failure(let error) = result {
                     NSLog("Health-Antwort konnte nicht angezeigt werden: %@", error.localizedDescription)
                 }
+            }
+        }
 
-                private func exportBackup(_ contents: String) {
-                    let url = FileManager.default.temporaryDirectory.appendingPathComponent("football-athlete-backup.json")
-                    do {
-                        try contents.write(to: url, atomically: true, encoding: .utf8)
-                        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-                        sheet.completionWithItemsHandler = { _, _, _, _ in
-                            do { try FileManager.default.removeItem(at: url) }
-                            catch { NSLog("Temporäre Sicherung konnte nicht entfernt werden: %@", error.localizedDescription) }
-                        }
-                        present(sheet) {
-                            do { try FileManager.default.removeItem(at: url) }
-                            catch { NSLog("Temporäre Sicherung konnte nicht entfernt werden: %@", error.localizedDescription) }
-                        }
-                    } catch {
-                        send(["error": "Sicherung konnte nicht erstellt werden: \(error.localizedDescription)"])
-                    }
+        private func exportBackup(_ contents: String) {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("football-athlete-backup.json")
+            do {
+                try contents.write(to: url, atomically: true, encoding: .utf8)
+                let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+                sheet.completionWithItemsHandler = { _, _, _, _ in
+                    do { try FileManager.default.removeItem(at: url) }
+                    catch { NSLog("Temporäre Sicherung konnte nicht entfernt werden: %@", error.localizedDescription) }
                 }
+                present(sheet) {
+                    do { try FileManager.default.removeItem(at: url) }
+                    catch { NSLog("Temporäre Sicherung konnte nicht entfernt werden: %@", error.localizedDescription) }
+                }
+            } catch {
+                send(["error": "Sicherung konnte nicht erstellt werden: \(error.localizedDescription)"])
             }
         }
 
