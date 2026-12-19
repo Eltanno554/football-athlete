@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10231d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Football Athlete">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <title>Football Athlete</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1512;--panel:#14231d;--panel2:#1b3027;--line:#294337;--text:#f2f7f3;--muted:#a9b9af;--green:#9be2ae;--lime:#c8f36a;--orange:#ffc477}
+    *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#10231d,#0b1512 260px);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:90px}
+    header{padding:22px 18px 15px;position:sticky;top:0;background:#10231ded;backdrop-filter:blur(16px);z-index:5;border-bottom:1px solid var(--line)}
+    .eyebrow{font-size:11px;letter-spacing:2px;color:var(--green);font-weight:800}.brand{font-size:24px;font-weight:900;margin:5px 0}.sub{color:var(--muted);font-size:13px}
+    main{max-width:760px;margin:auto;padding:16px}h2{font-size:20px;margin:12px 0}h3{font-size:15px;margin:0 0 8px}
+    .card{background:linear-gradient(145deg,var(--panel),#122019);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 8px 26px #0002}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:var(--panel2);border-radius:14px;padding:13px}.metric b{display:block;font-size:23px;margin:5px 0}.muted{color:var(--muted);font-size:12px}.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#244333;color:var(--green);font-size:11px;font-weight:700}
+    button{border:0;border-radius:12px;padding:12px 14px;background:var(--lime);color:#142018;font-weight:800;font-size:14px;cursor:pointer}button.secondary{background:#263b31;color:var(--text);border:1px solid var(--line)}button.danger{background:#482a28;color:#ffd2cc}button:disabled{opacity:.5}
+    input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:#0d1914;color:var(--text);font-size:16px;margin:5px 0 12px}
+    label{font-size:12px;color:var(--muted);display:block;margin-top:8px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.tabs{position:fixed;bottom:0;left:0;right:0;background:#101e18f2;backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));z-index:8}
+    .tabs button{background:transparent;color:var(--muted);padding:7px 3px;font-size:10px;flex:1}.tabs button.active{color:var(--lime)}.tabs span{display:block;font-size:18px;margin-bottom:3px}
+    .view{display:none}.view.active{display:block}.listitem{padding:12px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}canvas{width:100%;height:190px;background:#0d1914;border-radius:12px}.small{font-size:12px;color:var(--muted);line-height:1.55}.notice{border-left:3px solid var(--orange);padding:10px 12px;background:#2c2519;border-radius:7px;color:#ffe0b5;font-size:12px;line-height:1.5}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hidden{display:none!important}
+    .signal{height:100px;border-radius:16px;background:#23352c;display:grid;place-items:center;font-size:22px;font-weight:900;letter-spacing:1px;text-align:center;margin:12px 0;border:1px solid var(--line)}.signal.red{background:#e74b4b;color:#fff}.signal.green{background:#49c978;color:#102018}.signal.blue{background:#398be8;color:#fff}.signal.yellow{background:#f4d34e;color:#172016}
+    .reaction-pad{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.reaction-pad button{min-height:64px;font-size:17px}
+    @media(min-width:650px){main{padding:24px}.card{padding:20px}}
+  </style>
+</head>
+<body>
+  <header><div class="eyebrow">PERSONAL FOOTBALL PERFORMANCE</div><div class="brand">FOOTBALL ATHLETE</div><div class="sub">Dein Training. Deine Daten. Dein Fortschritt.</div></header>
+  <main>
+    <section id="home" class="view active">
+      <div class="row"><div><div class="eyebrow">DEIN DASHBOARD</div><h2>Bereit für heute?</h2></div><span class="pill">SPRINT FIRST</span></div>
+      <div class="grid">
+        <div class="metric"><div class="muted">10-m-Sprint · letzter Test</div><b id="home10">–</b><div class="muted">Sekunden</div></div>
+        <div class="metric"><div class="muted">30-m-Sprint · letzter Test</div><b id="home30">–</b><div class="muted">Sekunden</div></div>
+        <div class="metric"><div class="muted">6-Minuten-Lauf</div><b id="homeRun">–</b><div class="muted">Meter</div></div>
+        <div class="metric"><div class="muted">Einheiten protokolliert</div><b id="homeSessions">0</b><div class="muted">insgesamt</div></div>
+      </div>
+      <div class="card"><div class="row"><h3>Heutiger Check-in</h3><span class="pill">Tagesform</span></div><p class="small">Schlaf, Energie und Muskelkater kurz bewerten. Der Wert dient nur zur Trainingsorientierung, nicht als medizinische Diagnose.</p><button onclick="showView('readiness')">Tagesform erfassen</button><div id="latestReadiness" class="small" style="margin-top:10px">Noch kein Check-in vorhanden.</div></div>
+      <div class="card"><h3>Nächster Schritt</h3><p class="small">Miss Sprint und Richtungswechsel ausgeruht. Absolviere den Ausdauertest an einem anderen Tag.</p><button onclick="showView('tests')">Leistungstest öffnen</button></div>
+      <div class="notice">Bei Schmerzen oder auffälligen Beschwerden kein Maximalsprint. Sprinttests nur nach gründlichem Aufwärmen und mit ausreichend Platz durchführen.</div>
+    </section>
+
+    <section id="training" class="view">
+      <div class="eyebrow">TRAININGSLOG</div><h2>Einheiten protokollieren</h2>
+      <div class="card">
+        <h3>Training hinzufügen</h3><label>Datum</label><input id="sessionDate" type="date">
+        <label>Einheit</label><select id="sessionType"><option>Sprint &amp; Beschleunigung</option><option>Maximalgeschwindigkeit</option><option>Agilität &amp; Richtungswechsel</option><option>Kraft &amp; Explosivität</option><option>Ausdauer locker</option><option>Fußballtechnik</option><option>Mannschaftstraining</option><option>Spiel</option><option>Regeneration</option></select>
+        <div class="formgrid"><div><label>Dauer (Minuten)</label><input id="sessionDuration" type="number" min="1" value="40"></div><div><label>Belastung (RPE 1–10)</label><input id="sessionRpe" type="number" min="1" max="10" value="6"></div></div>
+        <label>Notizen</label><textarea id="sessionNote" rows="2" placeholder="Sprints, Wiederholungen, Gefühl …"></textarea><button onclick="saveSession()">Einheit speichern</button>
+      </div>
+      <div class="card"><h3>Trainingshistorie</h3><div id="sessionHistory" class="small">Noch keine Einheiten protokolliert.</div></div>
+    </section>
+
+    <section id="reaction" class="view">
+      <div class="eyebrow">REAKTION &amp; WAHRNEHMUNG</div><h2>Ampel-Reflex</h2>
+      <div class="card">
+        <p class="small">Tippe bei jedem Farbsignal so schnell wie möglich die passende Farbe. Eine Runde besteht aus 20 zufälligen Signalen mit wechselnder Wartezeit.</p>
+        <div class="grid"><div class="metric"><div class="muted">Letzter Durchschnitt</div><b id="rxLast">–</b><div class="muted">ms · richtige Reaktionen</div></div><div class="metric"><div class="muted">Bestwert</div><b id="rxBest">–</b><div class="muted">ms · persönlicher Rekord</div></div></div>
+        <div id="rxSignal" class="signal">Bereit?</div><div class="row"><span id="rxStatus" class="small">Starte eine Runde mit 20 Signalen.</span><span id="rxCount" class="pill">0 / 20</span></div>
+        <div class="reaction-pad"><button id="rxRed" style="background:#e74b4b" onclick="react('red')" disabled>ROT</button><button id="rxGreen" style="background:#49c978" onclick="react('green')" disabled>GRÜN</button><button id="rxBlue" style="background:#398be8;color:white" onclick="react('blue')" disabled>BLAU</button><button id="rxYellow" style="background:#f4d34e" onclick="react('yellow')" disabled>GELB</button></div>
+        <button id="rxStart" onclick="startReaction()">Runde starten</button> <button class="secondary" onclick="resetReaction()">Zurücksetzen</button><div id="rxResult" class="small" style="margin-top:12px"></div>
+      </div>
+      <div class="notice">Der Test erfasst visuelle Reaktionen am Bildschirm. Das ist nicht dasselbe wie die fußballspezifische Reaktion auf Gegner, Ballflug und Mitspieler.</div>
+      <div class="card"><h3>Deine letzten Runden</h3><div id="rxHistory" class="small">Noch keine Runden gespeichert.</div></div>
+    </section>
+
+    <section id="tests" class="view">
+      <div class="eyebrow">LEISTUNGSDIAGNOSTIK</div><h2>Deine Messwerte</h2>
+      <div class="card">
+        <h3>Neuen Test speichern</h3><label>Testdatum</label><input id="testDate" type="date">
+        <div class="formgrid"><div><label>10 m Sprint (Sek.)</label><input id="t10" type="number" step=".01" min="0" placeholder="z. B. 1.85"></div><div><label>30 m Sprint (Sek.)</label><input id="t30" type="number" step=".01" min="0" placeholder="z. B. 4.45"></div><div><label>505 links (Sek.)</label><input id="tL" type="number" step=".01" min="0" placeholder="optional"></div><div><label>505 rechts (Sek.)</label><input id="tR" type="number" step=".01" min="0" placeholder="optional"></div><div><label>6-Minuten-Lauf (Meter)</label><input id="tRun" type="number" min="0" placeholder="z. B. 1450"></div><div><label>Testbedingungen</label><input id="tNote" placeholder="Untergrund, Schuhe, Methode"></div></div>
+        <button onclick="saveTest()">Testergebnis speichern</button>
+      </div>
+      <div class="card"><h3>Sprintentwicklung</h3><div class="small">Niedrigere Zeiten sind besser. Vergleiche nur ähnliche Messbedingungen.</div><canvas id="sprintChart" width="600" height="220"></canvas></div>
+      <div class="card"><h3>Alle Testtermine</h3><div id="testHistory" class="small">Noch keine Tests gespeichert.</div></div>
+    </section>
+
+    <section id="readiness" class="view">
+      <div class="eyebrow">TÄGLICHER CHECK-IN</div><h2>Wie fühlst du dich?</h2>
+      <div class="card">
+        <p class="small">Bewerte jede Kategorie von 1 bis 5. Muskelkater und Stress: 1 = niedrig, 5 = hoch. Schlaf und Energie: 1 = schlecht/niedrig, 5 = sehr gut/hoch.</p>
+        <label>Schlafqualität: <b id="vSleep">3</b>/5</label><input id="rSleep" type="range" min="1" max="5" value="3" oninput="vSleep.textContent=this.value">
+        <label>Energie: <b id="vEnergy">3</b>/5</label><input id="rEnergy" type="range" min="1" max="5" value="3" oninput="vEnergy.textContent=this.value">
+        <label>Muskelkater: <b id="vSore">2</b>/5</label><input id="rSore" type="range" min="1" max="5" value="2" oninput="vSore.textContent=this.value">
+        <label>Stress: <b id="vStress">2</b>/5</label><input id="rStress" type="range" min="1" max="5" value="2" oninput="vStress.textContent=this.value">
+        <label>Schmerzen oder Hinweise (optional)</label><textarea id="rNote" rows="2" placeholder="Bei Schmerzen intensive Belastung auslassen."></textarea><button onclick="saveReadiness()">Check-in speichern</button>
+      </div>
+      <div id="readinessHistory" class="card small">Noch keine Check-ins gespeichert.</div>
+    </section>
+
+    <section id="profile" class="view">
+      <div class="eyebrow">DATEN &amp; INSTALLATION</div><h2>Deine App</h2>
+      <div class="card"><h3>Auf dem iPhone installieren</h3><p class="small">Öffne diese Seite in Safari, tippe auf „Teilen“ und wähle „Zum Home-Bildschirm“. Die App startet dann wie eine normale App. Für die Installation wird eine HTTPS-Adresse benötigt.</p></div>
+      <div class="card"><h3>Deine Daten bleiben auf diesem iPhone</h3><p class="small">Trainings, Tests und Check-ins werden lokal in diesem Browser gespeichert. Es gibt keine Konten, Cloud-Synchronisierung oder Übertragung an einen Server. Wenn du Safari-/Website-Daten löschst oder das Gerät wechselst, können Daten verloren gehen – exportiere deshalb regelmäßig eine Sicherung.</p><button class="secondary" onclick="exportData()">Daten exportieren (JSON)</button> <button class="secondary" onclick="$('importFile').click()">Sicherung importieren</button><input id="importFile" type="file" accept="application/json" class="hidden" onchange="importData(event)"></div>
+      <div class="card"><h3>Datenschutz</h3><p class="small">Die App speichert ausschließlich lokal im Browser. Löschen der App-Daten entfernt alle gespeicherten Trainingswerte.</p><button class="danger" onclick="clearData()">Alle lokalen Daten löschen</button></div>
+      <div class="notice">Sport- und Tagesformwerte sind keine medizinische Diagnose. Bei Schmerzen oder Beschwerden Belastung abbrechen und fachlichen Rat einholen.</div>
+    </section>
+  </main>
+  <nav class="tabs">
+    <button class="active" data-view="home" onclick="showView('home')"><span>⌂</span>Heute</button>
+    <button data-view="training" onclick="showView('training')"><span>▤</span>Training</button>
+    <button data-view="reaction" onclick="showView('reaction')"><span>⚡</span>Reflex</button>
+    <button data-view="tests" onclick="showView('tests')"><span>◷</span>Tests</button>
+    <button data-view="readiness" onclick="showView('readiness')"><span>♥</span>Tagesform</button>
+    <button data-view="profile" onclick="showView('profile')"><span>●</span>Daten</button>
+  </nav>
+  <script>
+    'use strict';
+    const KEY='footballAthlete.v1';
+    const EMPTY={tests:[],sessions:[],readiness:[],reaction:[]};
+    const $=id=>document.getElementById(id);
+    function loadData(){try{const saved=localStorage.getItem(KEY);if(!saved)return structuredClone(EMPTY);const data=JSON.parse(saved);return{tests:Array.isArray(data.tests)?data.tests:[],sessions:Array.isArray(data.sessions)?data.sessions:[],readiness:Array.isArray(data.readiness)?data.readiness:[],reaction:Array.isArray(data.reaction)?data.reaction:[]}}catch(error){console.error('Lokale Daten konnten nicht gelesen werden.',error);alert('Gespeicherte Daten konnten nicht gelesen werden. Bitte exportierte Sicherung prüfen.');return structuredClone(EMPTY)}}
+    let db=loadData();
+    function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));render();return true}catch(error){console.error('Lokale Daten konnten nicht gespeichert werden.',error);alert('Speichern fehlgeschlagen. Prüfe den freien Speicherplatz und exportiere vorhandene Daten.');return false}}
+    function today(){return new Date().toISOString().slice(0,10)}
+    $('testDate').value=today();$('sessionDate').value=today();
+    function showView(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x.dataset.view===id));window.scrollTo(0,0);render()}
+    function numeric(id){const value=$(id).value.trim();if(value==='')return null;const number=Number(value);return Number.isFinite(number)?number:NaN}
+    function saveTest(){const t={date:$('testDate').value||today(),s10:numeric('t10'),s30:numeric('t30'),left:numeric('tL'),right:numeric('tR'),run:numeric('tRun'),note:$('tNote').value.trim()};const values=[t.s10,t.s30,t.left,t.right,t.run];if(values.every(v=>v===null)){alert('Bitte mindestens einen Messwert eintragen.');return}if(values.some(v=>v!==null&&(!Number.isFinite(v)||v<=0))){alert('Bitte positive Messwerte eintragen.');return}db.tests.push(t);if(persist())['t10','t30','tL','tR','tRun','tNote'].forEach(id=>$(id).value='')}
+    function saveSession(){const duration=Number($('sessionDuration').value),rpe=Number($('sessionRpe').value);if(!Number.isFinite(duration)||duration<1||!Number.isInteger(duration)||!Number.isFinite(rpe)||rpe<1||rpe>10){alert('Bitte Dauer als positive ganze Minuten und RPE von 1 bis 10 eintragen.');return}db.sessions.push({date:$('sessionDate').value||today(),type:$('sessionType').value,duration,rpe,note:$('sessionNote').value.trim(),load:duration*rpe});if(persist())$('sessionNote').value=''}
+    function saveReadiness(){const item={date:today(),sleep:Number($('rSleep').value),energy:Number($('rEnergy').value),sore:Number($('rSore').value),stress:Number($('rStress').value),note:$('rNote').value.trim()};item.score=Math.round(((item.sleep+item.energy+(6-item.sore)+(6-item.stress))/20)*100);db.readiness.push(item);if(persist())$('rNote').value=''}
+    const rxColors=['red','green','blue','yellow'];let rx={active:false,round:0,total:20,target:null,shownAt:0,waiting:false,times:[],misses:0,timer:null,nextTimer:null};
+    function rxButtons(enabled){rxColors.forEach(c=> $('rx'+c[0].toUpperCase()+c.slice(1)).disabled=!enabled)}
+    function startReaction(){resetReaction();rx={active:true,round:0,total:20,target:null,shownAt:0,waiting:false,times:[],misses:0,timer:null,nextTimer:null};$('rxResult').textContent='';$('rxStart').disabled=true;nextReaction()}
+    function nextReaction(){if(!rx.active)return;if(rx.round>=rx.total){finishReaction();return}rx.waiting=true;rx.target=null;rx.round++;$('rxCount').textContent=rx.round+' / '+rx.total;$('rxSignal').className='signal';$('rxSignal').textContent='WARTEN …';$('rxStatus').textContent='Noch nicht tippen!';rxButtons(false);rx.timer=setTimeout(()=>{if(!rx.active)return;rx.target=rxColors[Math.floor(Math.random()*rxColors.length)];$('rxSignal').className='signal '+rx.target;$('rxSignal').textContent=rx.target.toUpperCase();$('rxStatus').textContent='Jetzt reagieren!';rx.shownAt=performance.now();rx.waiting=false;rxButtons(true)},700+Math.random()*1500)}
+    function react(color){if(!rx.active)return;if(rx.waiting){rx.misses++;$('rxStatus').textContent='Zu früh! Warte auf das Signal.';return}if(!rx.target)return;rxButtons(false);if(color===rx.target){rx.times.push(performance.now()-rx.shownAt);$('rxStatus').textContent='Richtig!'}else{rx.misses++;$('rxStatus').textContent='Falsche Farbe – weiter geht’s.'}rx.target=null;rx.nextTimer=setTimeout(nextReaction,450)}
+    function finishReaction(){rx.active=false;rxButtons(false);$('rxStart').disabled=false;const avg=rx.times.length?Math.round(rx.times.reduce((a,b)=>a+b,0)/rx.times.length):null;const result={date:today(),avg,correct:rx.times.length,total:rx.total,misses:rx.misses,accuracy:Math.round(rx.times.length/rx.total*100)};db.reaction.push(result);persist();$('rxSignal').className='signal';$('rxSignal').textContent='Runde beendet';$('rxStatus').textContent='Ergebnis gespeichert.';$('rxResult').textContent=`${avg===null?'Keine gültigen Reaktionen':avg+' ms Durchschnitt'} · ${result.correct}/${result.total} richtig (${result.accuracy} %) · ${result.misses} Fehlreaktionen/Frühstarts`}
+    function resetReaction(){if(rx.timer)clearTimeout(rx.timer);if(rx.nextTimer)clearTimeout(rx.nextTimer);rx.active=false;rxButtons(false);$('rxStart').disabled=false;$('rxSignal').className='signal';$('rxSignal').textContent='Bereit?';$('rxStatus').textContent='Starte eine Runde mit 20 Signalen.';$('rxCount').textContent='0 / 20';$('rxResult').textContent=''}
+    function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    function fmt(value,suffix=''){return value===null||value===undefined?'–':esc(value)+suffix}
+    function render(){const tests=[...db.tests].sort((a,b)=>String(a.date).localeCompare(String(b.date))),last=tests.at(-1);$('home10').textContent=last?.s10??'–';$('home30').textContent=last?.s30??'–';$('homeRun').textContent=last?.run??'–';$('homeSessions').textContent=db.sessions.length;const ready=db.readiness.at(-1);$('latestReadiness').textContent=ready?`Letzter Check-in: ${ready.score}/100 · ${ready.date}`:'Noch kein Check-in vorhanden.';
+      $('testHistory').innerHTML=tests.length?tests.slice().reverse().map(t=>`<div class="listitem"><b>${esc(t.date)}</b><br>10 m: ${fmt(t.s10)} · 30 m: ${fmt(t.s30)}<br>505 L/R: ${fmt(t.left)} / ${fmt(t.right)} · 6 Min.: ${fmt(t.run,' m')}<br>${esc(t.note||'')}</div>`).join(''):'Noch keine Tests gespeichert.';
+      $('sessionHistory').innerHTML=db.sessions.length?[...db.sessions].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<div class="listitem"><b>${esc(s.type)}</b> · ${esc(s.date)}<br>${fmt(s.duration)} Min. · RPE ${fmt(s.rpe)}/10 · Belastung ${fmt(s.load)}<br>${esc(s.note||'')}</div>`).join(''):'Noch keine Einheiten protokolliert.';
+      $('readinessHistory').innerHTML=db.readiness.length?'<h3>Letzte Check-ins</h3>'+[...db.readiness].reverse().slice(0,10).map(x=>`<div class="listitem">${esc(x.date)} · <b>${fmt(x.score)}/100</b><br>Schlaf ${fmt(x.sleep)}/5 · Energie ${fmt(x.energy)}/5 · Muskelkater ${fmt(x.sore)}/5 · Stress ${fmt(x.stress)}/5<br>${esc(x.note||'')}</div>`).join(''):'Noch keine Check-ins gespeichert.';
+      const rounds=db.reaction,lastRx=rounds.at(-1),best=rounds.filter(x=>Number.isFinite(x.avg)).reduce((b,x)=>b===null||x.avg<b?x.avg:b,null);$('rxLast').textContent=lastRx?.avg??'–';$('rxBest').textContent=best??'–';$('rxHistory').innerHTML=rounds.length?rounds.slice().reverse().slice(0,8).map(x=>`<div class="listitem">${esc(x.date)} · <b>${x.avg===null?'–':fmt(x.avg,' ms')}</b><br>${fmt(x.correct)}/${fmt(x.total)} richtig · ${fmt(x.accuracy)}% Trefferquote · ${fmt(x.misses)} Fehlreaktionen</div>`).join(''):'Noch keine Runden gespeichert.';drawChart(tests)}
+    function drawChart(tests){const c=$('sprintChart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#294337';ctx.fillStyle='#a9b9af';ctx.font='13px sans-serif';for(let i=0;i<4;i++){const y=25+i*48;ctx.beginPath();ctx.moveTo(45,y);ctx.lineTo(w-15,y);ctx.stroke()}const vals=tests.filter(t=>Number.isFinite(t.s10));if(!vals.length){ctx.fillText('Noch keine 10-m-Sprintwerte vorhanden',55,115);return}const min=Math.min(...vals.map(x=>x.s10)),max=Math.max(...vals.map(x=>x.s10)),range=Math.max(.15,max-min);ctx.strokeStyle='#c8f36a';ctx.lineWidth=3;ctx.beginPath();vals.forEach((v,i)=>{const x=55+(vals.length===1?0:i*(w-100)/(vals.length-1)),y=30+(max-v.s10)/range*135;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);ctx.fillStyle='#c8f36a';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#a9b9af';ctx.fillText(Number(v.s10).toFixed(2),x-14,y-12)});if(vals.length>1)ctx.stroke()}
+    function exportData(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='football-athlete-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+    function importData(event){const file=event.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data||!Array.isArray(data.tests)||!Array.isArray(data.sessions)||!Array.isArray(data.readiness))throw new Error('Ungültiges Format');db={...EMPTY,...data,reaction:Array.isArray(data.reaction)?data.reaction:[]};if(persist())alert('Sicherung importiert.')}catch(error){console.error('Import fehlgeschlagen.',error);alert('Datei ist keine gültige Football-Athlete-Sicherung.')}finally{event.target.value=''}};reader.onerror=()=>{alert('Sicherungsdatei konnte nicht gelesen werden.');event.target.value=''};reader.readAsText(file)}
+    function clearData(){if(confirm('Wirklich alle Tests, Trainings, Check-ins und Reaktionsrunden löschen?')){db=structuredClone(EMPTY);persist()}}
+    render();
+    if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(error=>console.error('Offline-Speicherung konnte nicht aktiviert werden.',error));
+  </script>
+</body>
+</html>
