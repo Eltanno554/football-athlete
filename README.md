@@ -66,6 +66,8 @@ Importierte Einheiten werden **nicht** automatisch an Tagesform, Schmerzen oder 
 
 Absolvierte generierte und eigene Einheiten lassen sich im Wochenplan abhaken und wieder öffnen. Beim erneuten Speichern des Wochenplans bleiben abgehakte Einheiten unverändert erhalten. Um einen abgehakten Trainingstag zu entfernen, zuerst das Häkchen entfernen. Das Abhaken erzeugt keinen Eintrag im Trainingsprotokoll und speichert keine Testergebnisse; diese bei Bedarf separat erfassen.
 
+Der moderate Standardplan enthält pro Einheit etwas mehr Umfang: fünf kurze 10-m-Beschleunigungen, zusätzliche Wiederholungen im Kraftteil und 20 Minuten lockere Ballführung oder Ausdauer. Bei einem niedrigen Check-in bleibt der reduzierte Plan leichter; Schmerzen führen weiterhin zur Trainingspause. Nach einer Trainingspause den zusätzlichen Umfang nur übernehmen, wenn die bisherige Belastung schmerzfrei vertragen wird, ansonsten den Umfang selbst reduzieren oder Erholung wählen.
+
 ## Vorbereitete native iPhone-Version
 
 Im Verzeichnis `ios/` liegt ein separates iOS-Projekt zur Vorbereitung einer nativen App. Es fragt nach ausdrücklicher Zustimmung ausschließlich lesend das jüngste Gewicht, tägliche aktive Energie der letzten 30 Tage und bis zu 200 Workouts per HealthKit ab; nach der Verbindung erfolgt die Aktualisierung beim Öffnen. Die App speichert Daten lokal. HealthKit zeigt aus Datenschutzgründen nicht an, ob einzelne Leserechte verweigert wurden; fehlende Werte können daher auf fehlende Daten oder Berechtigungen zurückgehen.

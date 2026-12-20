@@ -195,6 +195,16 @@ test('uses the higher moderate baseline without results and keeps check-in safeg
   const a = app();
   assert.equal(a.run('planContext().mode'), 'standard');
   assert.ok(a.run("planTemplates('standard')[0].duration > planTemplates('reduced')[0].duration"));
+  const standard = a.run("planTemplates('standard')");
+  assert.equal(standard[0].duration, 35);
+  assert.match(standard[0].details.join(' '), /5 × 10 m/);
+  assert.equal(standard[1].duration, 40);
+  assert.match(standard[1].details.join(' '), /3 × 10 Kniebeugen/);
+  assert.match(standard[1].details.join(' '), /3 × 8 Rückwärts-Ausfallschritte/);
+  assert.equal(standard[2].duration, 35);
+  assert.match(standard[2].details.join(' '), /20 Minuten Ballführung/);
+  assert.equal(a.run("planTemplates('reduced')[0].duration"), 25);
+  assert.equal(a.run("planTemplates('recovery')[0].duration"), 20);
   for (const [score, pain, mode] of [[85, true, 'pause'], [30, false, 'recovery'], [60, false, 'reduced'], [80, false, 'standard']]) {
     a.run(`db.readiness = [{date:today(),score:${score},pain:${pain}}]`);
     assert.equal(a.run('planContext().mode'), mode);
