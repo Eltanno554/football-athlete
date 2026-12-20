@@ -12,7 +12,7 @@ struct AppWebView: UIViewRepresentable {
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         view.isOpaque = false
-        view.backgroundColor = UIColor(red: 0.04, green: 0.08, blue: 0.07, alpha: 1)
+        view.backgroundColor = UIColor(red: 0.96, green: 0.95, blue: 0.98, alpha: 1)
         context.coordinator.webView = view
         if let page = Bundle.main.url(forResource: "index", withExtension: "html") {
             view.loadFileURL(page, allowingReadAccessTo: Bundle.main.bundleURL)
@@ -64,10 +64,15 @@ struct AppWebView: UIViewRepresentable {
         func userContentController(_ userContentController: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
             guard message.frameInfo.isMainFrame else { return }
-            if let payload = message.body as? [String: String], payload["action"] == "export",
-               let contents = payload["contents"] {
-                exportBackup(contents)
-                return
+            if let payload = message.body as? [String: String], let action = payload["action"] {
+                if action == "export", let contents = payload["contents"] {
+                    exportBackup(contents)
+                    return
+                }
+                if action == "saveWorkout" {
+                    saveWorkout(payload)
+                    return
+                }
             }
             guard let action = message.body as? String else { return }
             switch action {
@@ -102,6 +107,43 @@ struct AppWebView: UIViewRepresentable {
                     send(["health": result])
                 } catch {
                     send(["error": "Apple Health konnte nicht aktualisiert werden: \(error.localizedDescription)"])
+                }
+            }
+        }
+
+        private func saveWorkout(_ payload: [String: String]) {
+            guard let sessionId = payload["sessionId"],
+                  let startedAt = payload["startedAt"],
+                  let durationMin = Double(payload["durationMin"] ?? ""),
+                  let kcalEstimate = Double(payload["kcalEstimate"] ?? ""),
+                  let activity = payload["activity"] else {
+                sendWorkoutExport(sessionId: payload["sessionId"] ?? "", error: "Ungültige Workout-Daten.")
+                return
+            }
+            Task {
+                do {
+                    try await health.saveWorkout(
+                        sessionId: sessionId, startedAt: startedAt, durationMin: durationMin,
+                        kcalEstimate: kcalEstimate, activity: activity
+                    )
+                    sendWorkoutExport(sessionId: sessionId)
+                } catch {
+                    sendWorkoutExport(sessionId: sessionId, error: error.localizedDescription)
+                }
+            }
+        }
+
+        private func sendWorkoutExport(sessionId: String, error: String? = nil) {
+            var result: [String: Any] = ["sessionId": sessionId]
+            if let error { result["error"] = error }
+            webView?.callAsyncJavaScript(
+                "window.receiveHealthWorkoutExport(result)",
+                arguments: ["result": result],
+                in: nil,
+                in: .page
+            ) { response in
+                if case .failure(let failure) = response {
+                    NSLog("Health-Export-Antwort konnte nicht angezeigt werden: %@", failure.localizedDescription)
                 }
             }
         }

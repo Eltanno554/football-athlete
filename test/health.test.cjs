@@ -330,3 +330,113 @@ test('failed storage rolls back the completion status', () => {
   assert.equal(a.data().plans[0].sessions[0].completed, undefined);
   assert.doesNotMatch(a.element('planResult').innerHTML, /type="checkbox" checked/);
 });
+
+test('logs actual workload, computes kcal from manual weight and updates weekly progress', () => {
+  const a = app();
+  for (const [id, value] of Object.entries({
+    sessionDate: a.run('today()'), sessionType: 'Kraft & Explosivität', sessionDuration: '45',
+    sessionRpe: '6', sessionWork: 'Kniebeuge 3×10 @ 20 kg', sessionWeight: '75'
+  })) a.element(id).value = value;
+  a.run('saveSession()');
+  const session = a.data().sessions[0];
+  assert.equal(session.load, 270);
+  assert.equal(session.weightKgAtLog, 75);
+  assert.equal(session.kcalEstimate, 210);
+  assert.equal(session.exerciseLog, 'Kniebeuge 3×10 @ 20 kg');
+  assert.match(a.element('trainingProgress').innerHTML, /270/);
+  assert.match(a.element('sessionHistory').innerHTML, /Kniebeuge 3×10 @ 20 kg/);
+});
+
+test('increases volume only after two fully logged, completed and well-tolerated weeks', () => {
+  const a = app();
+  a.run(`
+    const current = weekMonday(today());
+    const priorWeeks = [dateAfter(current, -14), dateAfter(current, -7)];
+    db.plans = priorWeeks.map(weekStart => ({
+      weekStart, days: [dateAfter(weekStart, 0), dateAfter(weekStart, 3)],
+      mode: 'standard', progressionLevel: 0,
+      readiness: {date:weekStart,score:80,pain:false},
+      sessions: [0,3].map(weekday => ({
+        weekday, date:dateAfter(weekStart,weekday), completed:true, duration:35, rpe:5,
+        title:weekday===3?'Kraft & Stabilität':'Beschleunigung', details:[]
+      }))
+    }));
+    db.sessions = priorWeeks.flatMap(weekStart => [0,3].map(weekday => ({
+      planWeekStart:weekStart, planWeekday:weekday, rpe:6, duration:35, load:210,
+      exerciseLog:weekday===3?'Kniebeuge 3×10':'5×10 m'
+    })));
+  `);
+  assert.equal(a.run("progressionLevel(weekMonday(today()))"), 1);
+  assert.match(a.run("planTemplates('standard',1)[0].details.join(' ')"), /6 × 10 m/);
+  assert.match(a.run("planTemplates('standard',1)[1].details.join(' ')"), /3 × 11 Kniebeugen/);
+  a.run("db.sessions[1].exerciseLog=''");
+  assert.equal(a.run("progressionLevel(weekMonday(today()))"), 0);
+  a.run("db.sessions[1].exerciseLog='Kniebeuge 3×10'");
+  a.run("db.sessions[0].rpe=8");
+  assert.equal(a.run("progressionLevel(weekMonday(today()))"), 0);
+  a.run("db.sessions[0].rpe=6; db.plans[1].readiness.score=60");
+  assert.equal(a.run("progressionLevel(weekMonday(today()))"), 0);
+});
+
+test('plan-linked workout logs mark the session complete and progression requires an actual log', () => {
+  const a = app();
+  const week = a.run('weekMonday(today())');
+  a.run('db.readiness.push({date:today(),score:85,pain:false})');
+  a.weekdays[0].checked = true;
+  a.weekdays[3].checked = true;
+  a.run('generatePlan(); preparePlanSession(0)');
+  assert.equal(a.element('sessionDate').value, a.run('dateAfter(weekMonday(today()),0)'));
+  a.element('sessionDuration').value = '32';
+  a.element('sessionRpe').value = '5';
+  a.element('sessionWeight').value = '70';
+  a.run('saveSession()');
+  const plan = a.data().plans.find(item => item.weekStart === week);
+  assert.equal(plan.sessions[0].completed, true);
+  assert.equal(a.data().sessions[0].planWeekStart, week);
+  assert.equal(a.data().sessions[0].planWeekday, 0);
+  assert.equal(a.run(`progressionLevel(dateAfter('${week}',7))`), 0);
+  a.run('preparePlanSession(1)');
+  a.element('sessionDuration').value = '38';
+  a.element('sessionRpe').value = '6';
+  a.element('sessionWork').value = 'Kniebeuge 3×10';
+  a.run('saveSession()');
+  assert.equal(a.run(`progressionLevel(dateAfter('${week}',7))`), 0);
+  assert.match(a.element('planResult').innerHTML, /freie Tage ohne geplante Einheit/);
+});
+
+test('HealthKit export sends one estimated workout and records native confirmation', () => {
+  const a = app();
+  a.element('sessionDate').value = a.run('today()');
+  a.element('sessionDuration').value = '40';
+  a.element('sessionRpe').value = '6';
+  a.element('sessionWeight').value = '80';
+  a.run('saveSession()');
+  a.run(`window.webkit={messageHandlers:{health:{postMessage(payload){window.lastHealthPayload=payload}}}}`);
+  a.run('exportSessionToHealth(0)');
+  const payload = a.run('window.lastHealthPayload');
+  assert.equal(payload.action, 'saveWorkout');
+  assert.equal(payload.kcalEstimate, '199');
+  assert.equal(payload.durationMin, '40');
+  assert.ok(payload.startedAt);
+  assert.ok(payload.sessionId);
+  a.run('receiveHealthWorkoutExport({sessionId:db.sessions[0].id})');
+  assert.ok(a.data().sessions[0].healthExportedAt);
+  assert.match(a.element('sessionHistory').innerHTML, /In Apple Health gespeichert/);
+  a.run('exportSessionToHealth(0)');
+  assert.equal(a.run('window.lastHealthPayload.sessionId'), payload.sessionId);
+});
+
+test('progress summary compares like-for-like tests and displays logged weekly load', () => {
+  const a = app();
+  a.run(`db.tests = [
+    {date:dateAfter(today(),-14),s10:2.1,s30:4.3,left:3.1,right:3.2,run:1500},
+    {date:dateAfter(today(),-1),s10:2.0,s30:4.4,left:3.0,right:3.3,run:1550}
+  ];
+  db.sessions = [{date:today(),duration:40,rpe:6,load:240}];
+  renderTrainingProgress()`);
+  assert.match(a.element('trainingProgress').innerHTML, /10 m Sprint: 2\.10 → 2\.00 s \(besser\)/);
+  assert.match(a.element('trainingProgress').innerHTML, /30 m Sprint: 4\.30 → 4\.40 s \(schlechter\)/);
+  assert.match(a.element('trainingProgress').innerHTML, /6-Minuten-Lauf: 1500 → 1550 m \(besser\)/);
+  assert.match(a.element('trainingProgress').innerHTML, /240/);
+  assert.match(a.element('trainingProgress').innerHTML, /Tage ohne Protokoll/);
+});

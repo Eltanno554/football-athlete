@@ -44,6 +44,7 @@ final class HealthReader {
                 "kcal": kcal.map { $0 as Any } ?? NSNull()
             ]
         }
+
         return [
             "weightKg": latestWeight.map { $0.quantity.doubleValue(for: .gramUnit(with: .kilo)) as Any } ?? NSNull(),
             "weightDate": latestWeight.map { dateKey($0.startDate) as Any } ?? NSNull(),
@@ -52,6 +53,110 @@ final class HealthReader {
             "workouts": workoutValues,
             "importedAt": dateKey(Date())
         ]
+    }
+
+    func saveWorkout(sessionId: String, startedAt: String, durationMin: Double,
+                     kcalEstimate: Double, activity: String) async throws {
+        guard HKHealthStore.isHealthDataAvailable(),
+              durationMin.isFinite, (1...240).contains(durationMin),
+              kcalEstimate.isFinite, kcalEstimate > 0 else {
+            throw HealthError.invalidWorkout
+        }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let fallbackFormatter = ISO8601DateFormatter()
+        guard let start = formatter.date(from: startedAt) ?? fallbackFormatter.date(from: startedAt),
+              start <= Date() else {
+            throw HealthError.invalidWorkout
+        }
+        let end = start.addingTimeInterval(durationMin * 60)
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            store.requestAuthorization(toShare: [energy, HKObjectType.workoutType()], read: []) { success, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if success {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: HealthError.authorization)
+                }
+            }
+        }
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = workoutActivity(activity)
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: nil)
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            builder.beginCollection(at: start) { success, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if success {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: HealthError.authorization)
+                }
+            }
+        }
+        let energySample = HKQuantitySample(
+            type: energy,
+            quantity: HKQuantity(unit: .kilocalorie(), doubleValue: kcalEstimate),
+            start: start,
+            end: start.addingTimeInterval(durationMin * 60)
+        )
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            builder.addSamples([energySample]) { success, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if success {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: HealthError.authorization)
+                }
+            }
+        }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            builder.addMetadata([
+                HKMetadataKeySyncIdentifier: "football-athlete-\(sessionId)",
+                HKMetadataKeySyncVersion: 1
+            ]) { success, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if success {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: HealthError.authorization)
+                }
+            }
+        }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            builder.endCollection(at: start.addingTimeInterval(durationMin * 60)) { success, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if success {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: HealthError.authorization)
+                }
+            }
+        }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            builder.finishWorkout { workout, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if workout != nil {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: HealthError.authorization)
+                }
+            }
+        }
+    }
+
+    private func workoutActivity(_ value: String) -> HKWorkoutActivityType {
+        switch value {
+        case "soccer": return .soccer
+        case "strength": return .traditionalStrengthTraining
+        case "walking": return .walking
+        default: return .running
+        }
     }
 
     private func samples(_ type: HKSampleType, limit: Int) async throws -> [HKSample] {
@@ -125,12 +230,13 @@ final class HealthReader {
     }
 
     private enum HealthError: LocalizedError {
-        case unavailable, authorization, noStatistics
+        case unavailable, authorization, noStatistics, invalidWorkout
         var errorDescription: String? {
             switch self {
             case .unavailable: return "Apple Health ist auf diesem Gerät nicht verfügbar."
-            case .authorization: return "Die Health-Abfrage wurde nicht abgeschlossen."
+            case .authorization: return "Die Health-Berechtigung wurde nicht erteilt oder die Einheit konnte nicht gespeichert werden."
             case .noStatistics: return "Die Health-Energiestatistik ist nicht verfügbar."
+            case .invalidWorkout: return "Dauer, Datum oder kcal-Schätzung der Einheit sind ungültig."
             }
         }
     }
